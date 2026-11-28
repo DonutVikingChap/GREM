@@ -23,6 +23,7 @@
 
 #include <cstdio>      // stdout, stderr, std::FILE
 #include <iterator>    // std::begin, std::end, std::iterator_traits, std::forward_iterator_tag
+#include <string>      // std::char_traits
 #include <type_traits> // std::type_identity_t, std::is_empty_v
 #include <utility>     // std::index_sequence, std::make_index_sequence, std::declval, std::remove_cvref_t
 
@@ -146,11 +147,11 @@ struct DebugFormatter<grem::CStringView> : DebugFormatter<StringView> {
 	}
 };
 
-template <>
-struct DebugFormatter<grem::String> : DebugFormatter<StringView> {
+template <typename Allocator>
+struct DebugFormatter<grem::StringBase<char, std::char_traits<char>, Allocator>> : DebugFormatter<StringView> {
 	using DebugFormatter<StringView>::DebugFormatter;
 
-	GREM_ALWAYS_INLINE void formatTo(FormatOutput& output, const String& value) const {
+	GREM_ALWAYS_INLINE void formatTo(FormatOutput& output, const StringBase<char, std::char_traits<char>, Allocator>& value) const {
 		DebugFormatter<StringView>::formatTo(output, StringView{value});
 	}
 };

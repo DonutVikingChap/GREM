@@ -24,6 +24,7 @@
 #include <cstdio>       // EOF, stdout, stderr, std::FILE, std::fwrite, std::fputc
 #include <iosfwd>       // std::ostream
 #include <iterator>     // std::begin, std::end
+#include <string>       // std::char_traits
 #include <system_error> // std::errc
 #include <type_traits>  // std::make_unsigned_t, std::type_identity_t, std::is_array_v
 #include <utility>      // std::move, std::index_sequence, std::make_index_sequence
@@ -733,9 +734,9 @@ struct grem::Formatter<grem::CStringView> : Formatter<StringView> {
 	}
 };
 
-template <>
-struct grem::Formatter<grem::String> : Formatter<StringView> {
-	GREM_ALWAYS_INLINE void formatTo(FormatOutput& output, const String& value) const {
+template <typename Allocator>
+struct grem::Formatter<grem::StringBase<char, std::char_traits<char>, Allocator>> : Formatter<StringView> {
+	GREM_ALWAYS_INLINE void formatTo(FormatOutput& output, const StringBase<char, std::char_traits<char>, Allocator>& value) const {
 		Formatter<StringView>::formatTo(output, StringView{value});
 	}
 };
