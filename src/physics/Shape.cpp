@@ -77,7 +77,7 @@ Volume BoxShape<N>::calculateVolume() const {
 
 template <size_t N>
 PrincipalMomentsOfInertia<N> BoxShape<N>::calculatePrincipalMomentsOfInertia(Mass mass) const {
-	GREM_ASSERT(all(greaterThan(halfExtents, 0)));
+	GREM_ASSERT(isValid());
 	if constexpr (N == 3) {
 		const Quantity<3, SquaredLength::Unit> squaredHalfExtents = halfExtents * halfExtents;
 		return (Scalar{1} / Scalar{3}) * mass *
@@ -104,7 +104,7 @@ Optional<Area> BoxShape<N>::getReferenceArea(const Basis<N>& basis, Direction<N>
 
 template <size_t N>
 ConvexPolytopeVertexIndex BoxShape<N>::getLocalSupportPointVertexIndex(Direction<N> localDirection, ConvexPolytopeVertexIndex) const {
-	GREM_ASSERT(all(greaterThan(halfExtents, 0)));
+	GREM_ASSERT(isValid());
 	const vec<N, bool> signs = signbit(localDirection);
 	if constexpr (N == 2) {
 		return static_cast<ConvexPolytopeVertexIndex>(                                                                //
@@ -336,7 +336,7 @@ Volume EllipsoidShape<N>::calculateVolume() const {
 
 template <size_t N>
 PrincipalMomentsOfInertia<N> EllipsoidShape<N>::calculatePrincipalMomentsOfInertia(Mass mass) const {
-	GREM_ASSERT(all(greaterThan(radii, 0)));
+	GREM_ASSERT(isValid());
 	if constexpr (N == 3) {
 		const Quantity<3, SquaredLength::Unit> squaredRadii = radii * radii;
 		return (Scalar{1} / Scalar{5}) * mass *
@@ -363,7 +363,7 @@ Optional<Area> EllipsoidShape<N>::getReferenceArea(const Basis<N>& basis, Direct
 
 template <size_t N>
 RaycastResult<N> EllipsoidShape<N>::castLocalRay(Length<N> localRayOrigin, Direction<N> localRayDirection, Distance maxLocalRayDistance) const {
-	GREM_ASSERT(all(greaterThan(radii, 0)));
+	GREM_ASSERT(isValid());
 	const grem::Ellipsoid<N, Scalar> ellipsoid{.center{}, .radii = radii.in(Length<N>::UNIT)};
 	const grem::Ray<N, Scalar> r{
 		.origin = localRayOrigin.in(Length<N>::UNIT),
@@ -375,14 +375,14 @@ RaycastResult<N> EllipsoidShape<N>::castLocalRay(Length<N> localRayOrigin, Direc
 
 template <size_t N>
 bool EllipsoidShape<N>::containsLocalPoint(Length<N> localPoint) const {
-	GREM_ASSERT(all(greaterThan(radii, 0)));
+	GREM_ASSERT(isValid());
 	const grem::Ellipsoid<N, Scalar> ellipsoid{.center{}, .radii = radii.in(Length<N>::UNIT)};
 	return ellipsoid.contains(localPoint.in(Length<N>::UNIT));
 }
 
 template <size_t N>
 Length<N> EllipsoidShape<N>::getLocalSupportPointOffset(Direction<N> localDirection) const {
-	GREM_ASSERT(all(greaterThan(radii, 0)));
+	GREM_ASSERT(isValid());
 	return radii * localDirection;
 }
 
@@ -391,7 +391,7 @@ template struct EllipsoidShape<3>;
 
 template <size_t N>
 RaycastResult<N> SphereShape<N>::castLocalRay(Length<N> localRayOrigin, Direction<N> localRayDirection, Distance maxLocalRayDistance) const {
-	GREM_ASSERT(radius > Distance{});
+	GREM_ASSERT(isValid());
 	const grem::Sphere<N, Scalar> sphere{.center{}, .radius = radius.in(Length<N>::UNIT)};
 	const grem::Ray<N, Scalar> r{
 		.origin = localRayOrigin.in(Length<N>::UNIT),
@@ -403,14 +403,14 @@ RaycastResult<N> SphereShape<N>::castLocalRay(Length<N> localRayOrigin, Directio
 
 template <size_t N>
 bool SphereShape<N>::containsLocalPoint(Length<N> localPoint) const {
-	GREM_ASSERT(radius > Distance{});
+	GREM_ASSERT(isValid());
 	const grem::Sphere<N, Scalar> sphere{.center{}, .radius = radius.in(Length<N>::UNIT)};
 	return sphere.contains(localPoint.in(Length<N>::UNIT));
 }
 
 template <size_t N>
 Length<N> SphereShape<N>::getLocalSupportPointOffset(Direction<N> localDirection) const {
-	GREM_ASSERT(radius > Distance{});
+	GREM_ASSERT(isValid());
 	return radius * localDirection;
 }
 
@@ -428,8 +428,7 @@ Volume CapsuleShape<N>::calculateVolume() const {
 
 template <size_t N>
 PrincipalMomentsOfInertia<N> CapsuleShape<N>::calculatePrincipalMomentsOfInertia(Mass mass) const {
-	GREM_ASSERT(radius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const SquaredDistance squaredRadius = length2(radius);
 	const Volume hemisphereVolume = (Scalar{2} / Scalar{3}) * PI * squaredRadius * radius;
 	const Volume halfCylinderVolume = PI * squaredRadius * halfLength;
@@ -464,8 +463,7 @@ Optional<Area> CapsuleShape<N>::getReferenceArea(const Basis<N>& basis, Directio
 
 template <size_t N>
 RaycastResult<N> CapsuleShape<N>::castLocalRay(Length<N> localRayOrigin, Direction<N> localRayDirection, Distance maxLocalRayDistance) const {
-	GREM_ASSERT(radius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const Distance centerLineLength = Scalar{2} * halfLength;
 	const SquaredDistance squaredRadius = length2(radius);
 	const Length<N> offsetFromBottomCenter = localRayOrigin + Y_AXIS<N> * halfLength;
@@ -506,8 +504,7 @@ RaycastResult<N> CapsuleShape<N>::castLocalRay(Length<N> localRayOrigin, Directi
 
 template <size_t N>
 bool CapsuleShape<N>::containsLocalPoint(Length<N> localPoint) const {
-	GREM_ASSERT(radius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const grem::Length<N, Scalar> halfLine = (Y_AXIS<N> * halfLength).in(Length<N>::UNIT);
 	const grem::Capsule<N, Scalar> capsule{.centerLine{.pointA = -halfLine, .pointB = halfLine}, .radius = radius.in(Length<N>::UNIT)};
 	return capsule.contains(localPoint.in(Length<N>::UNIT));
@@ -515,8 +512,7 @@ bool CapsuleShape<N>::containsLocalPoint(Length<N> localPoint) const {
 
 template <size_t N>
 Length<N> CapsuleShape<N>::getLocalSupportPointOffset(Direction<N> localDirection) const {
-	GREM_ASSERT(radius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	return Y_AXIS<N> * copysign(halfLength, localDirection.getY()) + radius * localDirection;
 }
 
@@ -533,10 +529,7 @@ Volume TaperedCapsuleShape<N>::calculateVolume() const {
 
 template <size_t N>
 PrincipalMomentsOfInertia<N> TaperedCapsuleShape<N>::calculatePrincipalMomentsOfInertia(Mass mass) const {
-	GREM_ASSERT(bottomRadius >= Distance{});
-	GREM_ASSERT(topRadius >= Distance{});
-	GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const SquaredDistance squaredBottomRadius = length2(bottomRadius);
 	const SquaredDistance squaredTopRadius = length2(topRadius);
 	const SquaredDistance squaredCenterLineLength = length2(Scalar{2} * halfLength);
@@ -648,10 +641,7 @@ RaycastResult<N> TaperedCapsuleShape<N>::castLocalRay(Length<N> localRayOrigin, 
 
 template <size_t N>
 bool TaperedCapsuleShape<N>::containsLocalPoint(Length<N> localPoint) const {
-	GREM_ASSERT(bottomRadius >= Distance{});
-	GREM_ASSERT(topRadius >= Distance{});
-	GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const Length1D radiusDifference = bottomRadius - topRadius;
 	const Distance centerLineLength = Scalar{2} * halfLength;
 	const Scale1D b = radiusDifference / centerLineLength;
@@ -678,10 +668,7 @@ bool TaperedCapsuleShape<N>::containsLocalPoint(Length<N> localPoint) const {
 
 template <size_t N>
 Length<N> TaperedCapsuleShape<N>::getLocalSupportPointOffset(Direction<N> localDirection) const {
-	GREM_ASSERT(bottomRadius >= Distance{});
-	GREM_ASSERT(topRadius >= Distance{});
-	GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const Length1D radiusDifference = bottomRadius - topRadius;
 	Coefficient horizontalDirectionAmount{};
 	if constexpr (N == 3) {
@@ -700,14 +687,12 @@ template struct TaperedCapsuleShape<2>;
 template struct TaperedCapsuleShape<3>;
 
 Volume CylinderShape3D::calculateVolume() const {
-	GREM_ASSERT(radius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	return PI * radius * radius * Scalar{2} * halfLength;
 }
 
 PrincipalMomentsOfInertia3D CylinderShape3D::calculatePrincipalMomentsOfInertia(Mass mass) const {
-	GREM_ASSERT(radius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const SquaredDistance squaredRadius = length2(radius);
 	const MomentOfInertia2D cylinderMomentOfInertia = (Scalar{1} / Scalar{12}) * mass * (Scalar{3} * squaredRadius + Scalar{4} * length2(halfLength));
 	return PrincipalMomentsOfInertia3D{
@@ -718,8 +703,7 @@ PrincipalMomentsOfInertia3D CylinderShape3D::calculatePrincipalMomentsOfInertia(
 }
 
 Optional<Area> CylinderShape3D::getReferenceArea(const Basis3D& basis, Direction3D direction) const {
-	GREM_ASSERT(radius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const SquaredDistance squaredCenterLineLength = length2(Scalar{2} * halfLength);
 	const SquaredDistance squaredRadius = length2(radius);
 	return squaredCenterLineLength * abs(dot(direction, basis[X])) + //
@@ -780,14 +764,12 @@ RaycastResult3D CylinderShape3D::castLocalRay(Length3D localRayOrigin, Direction
 }
 
 bool CylinderShape3D::containsLocalPoint(Length3D localPoint) const {
-	GREM_ASSERT(radius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	return (abs(localPoint.getY()) < halfLength && length2(localPoint.get(X, Z)) < length2(radius));
 }
 
 Length3D CylinderShape3D::getLocalSupportPointOffset(Direction3D localDirection) const {
-	GREM_ASSERT(radius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const Length3D linePoint = Y_AXIS_3D * ((localDirection.getY() >= 0) ? halfLength : -halfLength);
 	return Length3D{
 		linePoint.getX() + radius * localDirection.getX(),
@@ -797,18 +779,12 @@ Length3D CylinderShape3D::getLocalSupportPointOffset(Direction3D localDirection)
 }
 
 Volume TaperedCylinderShape3D::calculateVolume() const {
-	GREM_ASSERT(bottomRadius >= Distance{});
-	GREM_ASSERT(topRadius >= Distance{});
-	GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	return (Scalar{2} / Scalar{3}) * PI * halfLength * (length2(bottomRadius) + length2(topRadius) + bottomRadius * topRadius);
 }
 
 PrincipalMomentsOfInertia3D TaperedCylinderShape3D::calculatePrincipalMomentsOfInertia(Mass mass) const {
-	GREM_ASSERT(bottomRadius >= Distance{});
-	GREM_ASSERT(topRadius >= Distance{});
-	GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const SquaredDistance squaredBottomRadius = length2(bottomRadius);
 	const SquaredDistance squaredTopRadius = length2(topRadius);
 	const SquaredDistance squaredHalfLength = length2(halfLength);
@@ -900,10 +876,7 @@ RaycastResult3D TaperedCylinderShape3D::castLocalRay(Length3D localRayOrigin, Di
 }
 
 bool TaperedCylinderShape3D::containsLocalPoint(Length3D localPoint) const {
-	GREM_ASSERT(bottomRadius >= Distance{});
-	GREM_ASSERT(topRadius >= Distance{});
-	GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 
 	const Distance centerLineLength = Scalar{2} * halfLength;
 	const Length1D verticalPoint = localPoint.getY();
@@ -919,10 +892,7 @@ bool TaperedCylinderShape3D::containsLocalPoint(Length3D localPoint) const {
 }
 
 Length3D TaperedCylinderShape3D::getLocalSupportPointOffset(Direction3D localDirection) const {
-	GREM_ASSERT(bottomRadius >= Distance{});
-	GREM_ASSERT(topRadius >= Distance{});
-	GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-	GREM_ASSERT(halfLength > Distance{});
+	GREM_ASSERT(isValid());
 	const Length3D linePoint = Y_AXIS_3D * ((localDirection.getY() >= 0) ? halfLength : -halfLength);
 	const Distance radius = (localDirection.getY() >= 0) ? topRadius : bottomRadius;
 	return Length3D{
@@ -1358,6 +1328,22 @@ CompoundColliderShape<N>::CompoundColliderShape(Span<const SubCollider<N>> subCo
 }
 
 template <size_t N>
+bool CompoundColliderShape<N>::isValid() const noexcept {
+	return allOf(getSubColliders(), [](const SubCollider<N>& subCollider) -> bool {
+		if (!subCollider.collider.shape.isValid() || !all(isfinite(subCollider.localOrientation)) ||
+			!all(isfinite(subCollider.localOffset) & isfinite(subCollider.localScale) & greaterThan(subCollider.localScale, Scale<N>{}))) {
+			return false;
+		}
+		if constexpr (N == 3) {
+			if (!(grem::abs(grem::length2(qua<Scalar>{subCollider.localOrientation}) - Scalar{1}) < grem::length2(Scalar{100} * Limits<Scalar>::MACHINE_EPSILON))) {
+				return false;
+			}
+		}
+		return true;
+	});
+}
+
+template <size_t N>
 Volume CompoundColliderShape<N>::calculateVolume() const {
 	Volume result{};
 	for (const SubCollider<N>& subCollider : getSubColliders()) {
@@ -1487,6 +1473,11 @@ bool ShapeView<N>::isConvexShapeType() const noexcept {
 template <size_t N>
 bool ShapeView<N>::isConvexPolytopeShapeType() const noexcept {
 	return match(*this)([&](const convex_polytope_shape<N> auto&) -> bool { return true; }, [&](const auto&) -> bool { return false; });
+}
+
+template <size_t N>
+bool ShapeView<N>::isValid() const noexcept {
+	return !valueless_by_exception() && match(*this)([](const auto& shape) -> bool { return shape.isValid(); });
 }
 
 template <size_t N>

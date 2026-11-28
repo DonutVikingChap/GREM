@@ -886,6 +886,9 @@ inline phys::Shape3D parseShape3D(const json::Value& jsonValue) {
 						} else {
 							parseValue(itShape->second, result.emplace<Shape>());
 						}
+						if (!result.as<Shape>().isValid()) {
+							throw json::Error{"Invalid shape.", itShape->second.getSource()};
+						}
 						found = true;
 					}
 				}

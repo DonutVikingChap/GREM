@@ -1226,6 +1226,7 @@ template <size_t N>
 template <typename T, size_t N>
 concept shape = requires(const T t, const Mass mass, const Transformation<N> transformation, const Basis<N> basis, const Direction<N> direction, const Length<N> localRayOrigin,
 	const Direction<N> localRayDirection, const Distance maxLocalRayDistance) {
+	{ t.isValid() } -> convertible_to<bool>;
 	{ t.calculateVolume() } -> convertible_to<Volume>;
 	{ t.calculatePrincipalMomentsOfInertia(mass) } -> convertible_to<PrincipalMomentsOfInertia<N>>;
 	{ t.getBoundingBox(transformation) } -> convertible_to<Optional<Box<N>>>;
@@ -1425,6 +1426,11 @@ inline void forEachNeighboringVertexIndex(const convex_polytope_shape_3d auto& s
  */
 template <size_t N>
 struct PointShape {
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return true;
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Volume calculateVolume() const {
 		return {};
@@ -1490,22 +1496,27 @@ template <size_t N>
 struct LineSegmentShape {
 	Distance halfLength; ///< Half of the line segment's length along its local Y axis. Must be positive.
 
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return isfinite(halfLength) && halfLength > Distance{};
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Volume calculateVolume() const {
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		return {};
 	}
 
 	/** \copydoc ShapeView<3>::calculatePrincipalMomentsOfInertia() */
 	[[nodiscard]] GREM_ALWAYS_INLINE PrincipalMomentsOfInertia<N> calculatePrincipalMomentsOfInertia(Mass mass) const {
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		(void)mass;
 		return {};
 	}
 
 	/** \copydoc ShapeView<3>::getBoundingBox() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Box<N>> getBoundingBox(const Transformation<N>& transformation) const {
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		const Length<N> halfVectorA = transformation.getRelative(Y_AXIS<N> * -halfLength);
 		const Length<N> halfVectorB = transformation.getRelative(Y_AXIS<N> * halfLength);
 		return Box<N>{.min = transformation.getOrigin() - min(halfVectorA, halfVectorB), .max = transformation.getOrigin() + max(halfVectorA, halfVectorB)};
@@ -1539,7 +1550,7 @@ struct LineSegmentShape {
 
 	/** \copydoc ConvexShapeView<3>::getLocalSupportPointOffset() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Length<N> getLocalSupportPointOffset(Direction<N> localDirection) const {
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		const Length<N> halfLineVector = Y_AXIS<N> * halfLength;
 		return (localDirection.getY() >= 0) ? halfLineVector : -halfLineVector;
 	}
@@ -1558,6 +1569,11 @@ static_assert(convex_shape_3d<LineSegmentShape3D>);
  */
 template <size_t N>
 struct InfiniteLineShape {
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return true;
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Volume calculateVolume() const {
 		return {};
@@ -1621,6 +1637,11 @@ static_assert(convex_shape_3d<InfiniteLineShape3D>);
  */
 template <size_t N>
 struct InfiniteHalfSpaceShape {
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return true;
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Volume calculateVolume() const {
 		return {};
@@ -1666,6 +1687,11 @@ static_assert(shape_3d<InfiniteHalfSpaceShape3D>);
  * space.
  */
 struct InfinitePlaneShape3D {
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return true;
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Volume calculateVolume() const {
 		return {};
@@ -1710,6 +1736,11 @@ template <size_t N>
 struct BoxShape {
 	Length<N> halfExtents; ///< Shortest lengths from the center of the box to its side along each local axis. Must be positive.
 
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return all(isfinite(halfExtents) & greaterThan(halfExtents, Length<N>{}));
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_API(physics) Volume calculateVolume() const;
 
@@ -1718,7 +1749,7 @@ struct BoxShape {
 
 	/** \copydoc ShapeView<3>::getBoundingBox() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Box<N>> getBoundingBox(const Transformation<N>& transformation) const {
-		GREM_ASSERT(all(greaterThan(halfExtents, Length<N>{})));
+		GREM_ASSERT(isValid());
 		return detail::getTransformedBoundingBox<N>(transformation, halfExtents);
 	}
 
@@ -1732,7 +1763,7 @@ struct BoxShape {
 
 	/** \copydoc ShapeView<3>::castLocalRay() */
 	[[nodiscard]] GREM_ALWAYS_INLINE RaycastResult<N> castLocalRay(Length<N> localRayOrigin, Direction<N> localRayDirection, Distance maxLocalRayDistance) const {
-		GREM_ASSERT(all(greaterThan(halfExtents, Length<N>{})));
+		GREM_ASSERT(isValid());
 		return Box<N>{.min = -halfExtents, .max = halfExtents}.raycast(Ray<N>{.origin = localRayOrigin, .direction = localRayDirection, .maxDistance = maxLocalRayDistance});
 	}
 
@@ -1743,7 +1774,7 @@ struct BoxShape {
 
 	/** \copydoc ConvexShapeView<3>::getLocalSupportPointOffset() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Length<N> getLocalSupportPointOffset(Direction<N> localDirection) const {
-		GREM_ASSERT(all(greaterThan(halfExtents, Length<N>{})));
+		GREM_ASSERT(isValid());
 		return copysign(halfExtents, localDirection);
 	}
 
@@ -1816,6 +1847,11 @@ using RectangleShape2D = BoxShape2D; ///< Rectangle shape in 2-dimensional space
 template <size_t N>
 struct CubeShape {
 	Distance halfExtent; ///< Shortest length from the center of the cube to one of its sides. Must be positive.
+
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return isfinite(halfExtent) && halfExtent > Distance{};
+	}
 
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Volume calculateVolume() const {
@@ -1949,6 +1985,11 @@ template <size_t N>
 struct EllipsoidShape {
 	Length<N> radii; ///< Radius of the ellipsoid along each local axis. Must be positive.
 
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return all(isfinite(radii) & greaterThan(radii, Length<N>{}));
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_API(physics) Volume calculateVolume() const;
 
@@ -1994,6 +2035,11 @@ template <size_t N>
 struct SphereShape {
 	Distance radius; ///< Radius of the sphere. Must be positive.
 
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return isfinite(radius) && radius > Distance{};
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Volume calculateVolume() const {
 		return EllipsoidShape<N>{.radii{radius}}.calculateVolume();
@@ -2006,7 +2052,7 @@ struct SphereShape {
 
 	/** \copydoc ShapeView<3>::getBoundingBox() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Box<N>> getBoundingBox(const Transformation<N>& transformation) const {
-		GREM_ASSERT(radius > Distance{});
+		GREM_ASSERT(isValid());
 		const Position<N> center = transformation.getOrigin();
 		const Distance maxTransformedRadius = radius * sqrt(maxComponent(transformation.getBasis().getScale2()));
 		return Box<N>{.min = center - Length<N>{maxTransformedRadius}, .max = center + Length<N>{maxTransformedRadius}};
@@ -2049,6 +2095,11 @@ struct CapsuleShape {
 	Distance radius;     ///< Radius of the capsule. Must be positive.
 	Distance halfLength; ///< Half of the length of the capsule's center line along its local Y axis. Must be positive.
 
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return isfinite(radius) && isfinite(halfLength) && radius > Distance{} && halfLength > Distance{};
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_API(physics) Volume calculateVolume() const;
 
@@ -2057,8 +2108,7 @@ struct CapsuleShape {
 
 	/** \copydoc ShapeView<3>::getBoundingBox() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Box<N>> getBoundingBox(const Transformation<N>& transformation) const {
-		GREM_ASSERT(radius > Distance{});
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		const Position<N> pointA = transformation(-Y_AXIS<N> * halfLength);
 		const Position<N> pointB = transformation(Y_AXIS<N> * halfLength);
 		const Distance maxTransformedRadius = radius * sqrt(maxComponent(transformation.getBasis().getScale2()));
@@ -2069,8 +2119,7 @@ struct CapsuleShape {
 
 	/** \copydoc ShapeView<3>::getBoundingRadius() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Distance> getBoundingRadius(const Basis<N>& basis) const {
-		GREM_ASSERT(radius > Distance{});
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		return BoxShape<N>{.halfExtents = Y_AXIS<N> * halfLength + Length<N>{radius}}.getBoundingRadius(basis);
 	}
 
@@ -2105,6 +2154,12 @@ struct TaperedCapsuleShape {
 	Distance topRadius;    ///< Radius of the top (+Y) sphere of the capsule. Must be non-negative. Must be positive if #bottomRadius is 0.
 	Distance halfLength;   ///< Half of the length of the capsule's center line along its local Y axis. Must be positive.
 
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return isfinite(bottomRadius) && isfinite(topRadius) && isfinite(halfLength) && bottomRadius >= Distance{} && topRadius >= Distance{} &&
+		       (bottomRadius > Distance{} || topRadius > Distance{}) && halfLength > Distance{};
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_API(physics) Volume calculateVolume() const;
 
@@ -2113,19 +2168,13 @@ struct TaperedCapsuleShape {
 
 	/** \copydoc ShapeView<3>::getBoundingBox() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Box<N>> getBoundingBox(const Transformation<N>& transformation) const {
-		GREM_ASSERT(bottomRadius >= Distance{});
-		GREM_ASSERT(topRadius >= Distance{});
-		GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		return BoxShape<N>{.halfExtents = Y_AXIS<N> * halfLength + Length<N>{max(bottomRadius, topRadius)}}.getBoundingBox(transformation);
 	}
 
 	/** \copydoc ShapeView<3>::getBoundingRadius() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Distance> getBoundingRadius(const Basis<N>& basis) const {
-		GREM_ASSERT(bottomRadius >= Distance{});
-		GREM_ASSERT(topRadius >= Distance{});
-		GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		return BoxShape<N>{.halfExtents = Y_AXIS<N> * halfLength + Length<N>{max(bottomRadius, topRadius)}}.getBoundingRadius(basis);
 	}
 
@@ -2156,6 +2205,11 @@ struct CylinderShape3D {
 	Distance radius;     ///< Radius of the cylinder. Must be positive.
 	Distance halfLength; ///< Half of the length of the cylinder's center line along its local Y axis. Must be positive.
 
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return isfinite(radius) && isfinite(halfLength) && radius > Distance{} && halfLength > Distance{};
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_API(physics) Volume calculateVolume() const;
 
@@ -2164,15 +2218,13 @@ struct CylinderShape3D {
 
 	/** \copydoc ShapeView<3>::getBoundingBox() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Box3D> getBoundingBox(const Transformation3D& transformation) const {
-		GREM_ASSERT(radius > Distance{});
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		return BoxShape3D{.halfExtents{radius, halfLength, radius}}.getBoundingBox(transformation);
 	}
 
 	/** \copydoc ShapeView<3>::getBoundingRadius() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Distance> getBoundingRadius(const Basis3D& basis) const {
-		GREM_ASSERT(radius > Distance{});
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		return BoxShape3D{.halfExtents{radius, halfLength, radius}}.getBoundingRadius(basis);
 	}
 
@@ -2198,6 +2250,12 @@ struct TaperedCylinderShape3D {
 	Distance topRadius;    ///< Radius of the top (+Y) disc of the conical frustum. Must be non-negative. Must be positive if #bottomRadius is 0.
 	Distance halfLength;   ///< Half of the length of the conical frustum's center line along its local Y axis. Must be positive.
 
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return isfinite(bottomRadius) && isfinite(topRadius) && isfinite(halfLength) && bottomRadius >= Distance{} && topRadius >= Distance{} &&
+		       (bottomRadius > Distance{} || topRadius > Distance{}) && halfLength > Distance{};
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_API(physics) Volume calculateVolume() const;
 
@@ -2206,20 +2264,14 @@ struct TaperedCylinderShape3D {
 
 	/** \copydoc ShapeView<3>::getBoundingBox() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Box3D> getBoundingBox(const Transformation3D& transformation) const {
-		GREM_ASSERT(bottomRadius >= Distance{});
-		GREM_ASSERT(topRadius >= Distance{});
-		GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		const Distance maxRadius = max(bottomRadius, topRadius);
 		return BoxShape3D{.halfExtents{maxRadius, halfLength, maxRadius}}.getBoundingBox(transformation);
 	}
 
 	/** \copydoc ShapeView<3>::getBoundingRadius() */
 	[[nodiscard]] GREM_ALWAYS_INLINE Optional<Distance> getBoundingRadius(const Basis3D& basis) const {
-		GREM_ASSERT(bottomRadius >= Distance{});
-		GREM_ASSERT(topRadius >= Distance{});
-		GREM_ASSERT(bottomRadius > Distance{} || topRadius > Distance{});
-		GREM_ASSERT(halfLength > Distance{});
+		GREM_ASSERT(isValid());
 		const Distance maxRadius = max(bottomRadius, topRadius);
 		return BoxShape3D{.halfExtents{maxRadius, halfLength, maxRadius}}.getBoundingRadius(basis);
 	}
@@ -2281,6 +2333,11 @@ public:
 	 */
 	[[nodiscard]] GREM_ALWAYS_INLINE const SharedPointer<ConvexPolytope<N, float>>& getConvexPolytope() const noexcept {
 		return polytope;
+	}
+
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return true;
 	}
 
 	/** \copydoc ShapeView<3>::calculateVolume() */
@@ -2430,6 +2487,11 @@ public:
 		return mesh;
 	}
 
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return true;
+	}
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_API(physics) Volume calculateVolume() const;
 
@@ -2479,8 +2541,21 @@ template <size_t N>
 struct LocallyTransformedShape {
 	SharedPointer<Shape<N>> shape;     ///< Shape being transformed. Must not be nullptr.
 	Length<N> localOffset{};           ///< Local offset of the transformed shape relative to the outer shape.
-	Orientation<N> localOrientation{}; ///< Local orientation of the transformed shape relative to the outer shape.
+	Orientation<N> localOrientation{}; ///< Local orientation of the transformed shape relative to the outer shape. Must be normalized.
 	Scale<N> localScale{Scalar{1}};    ///< Local scale of the transformed shape relative to the outer shape. Each component must be positive.
+
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		if (!shape || !shape->isValid() || !all(isfinite(localOrientation)) || !all(isfinite(localOffset) & isfinite(localScale) & greaterThan(localScale, Scale<N>{}))) {
+			return false;
+		}
+		if constexpr (N == 3) {
+			if (!(grem::abs(grem::length2(qua<Scalar>{localOrientation}) - Scalar{1}) < grem::length2(Scalar{100} * Limits<Scalar>::MACHINE_EPSILON))) {
+				return false;
+			}
+		}
+		return true;
+	}
 
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_API(physics) Volume calculateVolume() const;
@@ -2557,6 +2632,9 @@ public:
 		return Span<const SubCollider<N>>{subColliders.get(), subColliders.size()};
 	}
 
+	/** \copydoc ShapeView<3>::isValid() */
+	[[nodiscard]] GREM_API(physics) bool isValid() const noexcept;
+
 	/** \copydoc ShapeView<3>::calculateVolume() */
 	[[nodiscard]] GREM_API(physics) Volume calculateVolume() const;
 
@@ -2630,6 +2708,15 @@ struct Shape<2>
 	[[nodiscard]] bool isConvexPolytopeShapeType() const {
 		return match(*this)([&](const convex_polytope_shape_2d auto&) -> bool { return true; }, [&](const auto&) -> bool { return false; });
 	}
+
+	/**
+	 * Check if the parameters defined by the public fields of the shape have
+	 * valid and compatible values.
+	 *
+	 * \return true if the shape's public fields define a valid shape, false
+	 *         otherwise.
+	 */
+	[[nodiscard]] bool isValid() const noexcept;
 
 	/**
 	 * Calculate an estimate of the volume of the shape.
@@ -2731,6 +2818,15 @@ struct Shape<3>
 	[[nodiscard]] bool isConvexPolytopeShapeType() const {
 		return match(*this)([&](const convex_polytope_shape_3d auto&) -> bool { return true; }, [&](const auto&) -> bool { return false; });
 	}
+
+	/**
+	 * Check if the parameters defined by the public fields of the shape have
+	 * valid and compatible values.
+	 *
+	 * \return true if the shape's public fields define a valid shape, false
+	 *         otherwise.
+	 */
+	[[nodiscard]] bool isValid() const noexcept;
 
 	/**
 	 * Calculate an estimate of the volume of the shape.
@@ -2992,6 +3088,15 @@ public:
 	[[nodiscard]] bool isConvexPolytopeShapeType() const noexcept;
 
 	/**
+	 * Check if the parameters defined by the public fields of the shape have
+	 * valid and compatible values.
+	 *
+	 * \return true if the shape's public fields define a valid shape, false
+	 *         otherwise.
+	 */
+	[[nodiscard]] GREM_API(physics) bool isValid() const noexcept;
+
+	/**
 	 * Calculate an estimate of the volume of the shape.
 	 *
 	 * \return the estimated volume of the shape.
@@ -3090,6 +3195,10 @@ constexpr decltype(auto) visit(Visitor&& visitor, ShapeView<N> shape) { // NOLIN
 	return Shape<N>::value_type::visitIndex(shape.index(), [&]<typename T>(std::in_place_type_t<T>) -> decltype(auto) { return visitor(*static_cast<const T*>(shape.data())); });
 }
 
+inline bool Shape<2>::isValid() const noexcept {
+	return ShapeView2D{*this}.isValid();
+}
+
 inline Volume Shape<2>::calculateVolume() const {
 	return ShapeView2D{*this}.calculateVolume();
 }
@@ -3112,6 +3221,10 @@ inline Optional<Area> Shape<2>::getReferenceArea(const Basis2D& basis, Direction
 
 inline RaycastResult2D Shape<2>::castLocalRay(Length2D localRayOrigin, Direction2D localRayDirection, Distance maxLocalRayDistance) const {
 	return ShapeView2D{*this}.castLocalRay(localRayOrigin, localRayDirection, maxLocalRayDistance);
+}
+
+inline bool Shape<3>::isValid() const noexcept {
+	return ShapeView3D{*this}.isValid();
 }
 
 inline Volume Shape<3>::calculateVolume() const {
@@ -3480,6 +3593,10 @@ struct TriangleShape {
 	Length<N> pointA;
 	Length<N> pointB;
 	Length<N> pointC;
+
+	[[nodiscard]] GREM_ALWAYS_INLINE bool isValid() const noexcept {
+		return all(isfinite(pointA) & isfinite(pointB) & isfinite(pointC));
+	}
 
 	[[nodiscard]] GREM_ALWAYS_INLINE Volume calculateVolume() const {
 		return {};
