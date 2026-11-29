@@ -46,10 +46,10 @@ private:
 		}
 	};
 
-	static void tickNPCStates(Entities<phys::ObjectActivity, phys::Orientation3D, phys::LinearVelocity3D, phys::LinearAcceleration3D, NPCState, const NPCInfo> entities,
+	static void tickNPCStates(Entities<phys::ObjectActivity, phys::Orientation3D, phys::LinearVelocity3D, phys::LinearAcceleration3D, NPCState, const NPCInfo> npcEntities,
 		const phys::SimulationOptions3D& simulationOptions) {
 		const phys::Time deltaTime = simulationOptions.stepInterval;
-		for (auto&& [entityID, activity, orientation, linearVelocity, gravityAcceleration, npcState, npcInfo] : entities) {
+		for (auto&& [entityID, activity, orientation, linearVelocity, gravityAcceleration, npcState, npcInfo] : npcEntities) {
 			if ((entityID.getFlags() & (ENTITY_CLIENTSIDE | ENTITY_PHYSICS_PREDICTED)) == ENTITY_CLIENTSIDE) {
 				gravityAcceleration = {};
 				continue;
@@ -78,10 +78,10 @@ private:
 		}
 	}
 
-	static void animateRobotNPCs(Entities<ModelPose, const phys::LinearVelocity3D, const NPCState, const NPCInfo, const ModelType> entities, const RobotAnimations& robotAnimations,
-		const phys::SimulationOptions3D& simulationOptions) {
+	static void animateRobotNPCs(Entities<ModelPose, const phys::LinearVelocity3D, const NPCState, const NPCInfo, const ModelType> npcEntities,
+		const RobotAnimations& robotAnimations, const phys::SimulationOptions3D& simulationOptions) {
 		const phys::Time deltaTime = simulationOptions.stepInterval;
-		for (auto&& [entityID, modelPose, linearVelocity, npcState, npcInfo, modelType] : entities) {
+		for (auto&& [entityID, modelPose, linearVelocity, npcState, npcInfo, modelType] : npcEntities) {
 			if (modelType == ModelType{"ROBOT"}) {
 				const phys::Speed speed = length(linearVelocity);
 				const float runningAmount = clamp(static_cast<float>(speed / 10_kilometers_per_hour) - 0.5f, 0.0f, 1.0f);

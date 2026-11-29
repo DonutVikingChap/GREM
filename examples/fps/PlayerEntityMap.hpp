@@ -132,9 +132,9 @@ struct PlayerEntityMap {
 		}
 	}
 
-	void update(const EntityRegistry& registry) {
+	void update(const EntityRegistry& entities) {
 		temporaryPlayerEntityIDValues.clear();
-		for (const auto& [entityID, playerID, localPlayerID] : registry.getEntities<const PlayerID, const LocalPlayerID>()) {
+		for (const auto& [entityID, playerID, localPlayerID] : entities.getEntities<const PlayerID, const LocalPlayerID>()) {
 			temporaryPlayerEntityIDValues.emplace_back(playerID, Pair{localPlayerID, entityID});
 		}
 		playerEntityIDs.clear();

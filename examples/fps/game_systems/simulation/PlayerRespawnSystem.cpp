@@ -65,15 +65,15 @@ private:
 
 	using PlayersToRespawn = ArrayList<PlayerToRespawn>;
 
-	static void createDeadPlayerEntity(EntityRegistry& registry, ResourceRegistry& resources, EntityID entityID) {
-		const PlayerID* const playerID = registry.findComponent<PlayerID>(entityID);
+	static void createDeadPlayerEntity(EntityRegistry& entities, ResourceRegistry& resources, EntityID entityID) {
+		const PlayerID* const playerID = entities.findComponent<PlayerID>(entityID);
 		if (!playerID) {
 			return;
 		}
 
-		const LocalPlayerID* const localPlayerID = registry.findComponent<LocalPlayerID>(entityID);
-		const phys::Position3D* const position = registry.findComponent<phys::Position3D>(entityID);
-		const Aim* const aim = registry.findComponent<Aim>(entityID);
+		const LocalPlayerID* const localPlayerID = entities.findComponent<LocalPlayerID>(entityID);
+		const phys::Position3D* const position = entities.findComponent<phys::Position3D>(entityID);
+		const Aim* const aim = entities.findComponent<Aim>(entityID);
 		if (!localPlayerID || !position || !aim) {
 			return;
 		}
@@ -86,7 +86,7 @@ private:
 		const Aim oldAim = *aim;
 		const auto [newEntityID, newSynchronizedEntityID] =
 			playerRespawnPrefabs.deadPlayerPrefab
-				->spawn(registry, resources, entityID.getFlags(),
+				->spawn(entities, resources, entityID.getFlags(),
 					ComponentInitializers{
 						PlayerID{*playerID},
 						LocalPlayerID{*localPlayerID},
@@ -94,22 +94,22 @@ private:
 					},
 					phys::Position3D{*position})
 				.front();
-		if (Aim* const newAim = registry.findComponent<Aim>(newEntityID)) {
+		if (Aim* const newAim = entities.findComponent<Aim>(newEntityID)) {
 			*newAim = oldAim;
 		}
 	}
 
-	static void respawnPlayers(EntityRegistry& registry, ResourceRegistry& resources, PlayerEntityMap& playerEntityMap, PlayersToRespawn& playersToRespawn, MapState& mapState,
+	static void respawnPlayers(EntityRegistry& entities, ResourceRegistry& resources, PlayerEntityMap& playerEntityMap, PlayersToRespawn& playersToRespawn, MapState& mapState,
 		const MapInfo& mapInfo, const PlayerRespawnPrefabs& playerRespawnPrefabs, TickIndex tickIndex) {
 		playersToRespawn.clear();
-		for (const auto& [entityID, playerID, localPlayerID, playerRespawnCountdown] : registry.getEntities<const PlayerID, const LocalPlayerID, const PlayerRespawnCountdown>()) {
+		for (const auto& [entityID, playerID, localPlayerID, playerRespawnCountdown] : entities.getEntities<const PlayerID, const LocalPlayerID, const PlayerRespawnCountdown>()) {
 			if (tickIndex >= playerRespawnCountdown.respawnOnTickIndex) {
 				playersToRespawn.push_back(PlayerToRespawn{.playerID = playerID, .localPlayerID = localPlayerID, .entityID = entityID});
 			}
 		}
 
 		for (const PlayerToRespawn& playerToRespawn : playersToRespawn) {
-			registry.destroyEntity(playerToRespawn.entityID);
+			entities.destroyEntity(playerToRespawn.entityID);
 
 			phys::Position3D position{};
 			phys::PitchYaw aimAngles{};
@@ -121,14 +121,14 @@ private:
 
 			const auto [newEntityID, newSynchronizedEntityID] =
 				playerRespawnPrefabs.playerPrefab
-					->spawn(registry, resources, playerToRespawn.entityID.getFlags(),
+					->spawn(entities, resources, playerToRespawn.entityID.getFlags(),
 						ComponentInitializers{
 							PlayerID{playerToRespawn.playerID},
 							LocalPlayerID{playerToRespawn.localPlayerID},
 						},
 						position)
 					.front();
-			if (Aim* const newPlayerAim = registry.findComponent<Aim>(newEntityID)) {
+			if (Aim* const newPlayerAim = entities.findComponent<Aim>(newEntityID)) {
 				newPlayerAim->angles = aimAngles;
 			}
 

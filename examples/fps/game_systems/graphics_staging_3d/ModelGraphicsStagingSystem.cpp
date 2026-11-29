@@ -81,11 +81,11 @@ public:
 		ModelAssets& modelAssets = const_cast<ModelAssets&>(worldView.subtickResources.getResource<ModelAssets>());
 		ModelInstances& modelInstances = const_cast<ModelInstances&>(worldView.subtickResources.getResource<ModelInstances>());
 
-		const Entities<const ModelType> subtickModelEntities = worldView.subtickRegistry.getEntities<const ModelType>();
+		const Entities<const ModelType> subtickModelEntities = worldView.subtickEntities.getEntities<const ModelType>();
 		const Entities<const ModelType> predictionInterpolationModelEntities =
-			(worldView.predictionInterpolation) ? worldView.predictionInterpolation->snapshotB.registry.getEntities<const ModelType>() : Entities<const ModelType>{};
+			(worldView.predictionInterpolation) ? worldView.predictionInterpolation->snapshotB.entities.getEntities<const ModelType>() : Entities<const ModelType>{};
 		const Entities<const ModelType> receivedInterpolationModelEntities =
-			(worldView.receivedInterpolation) ? worldView.receivedInterpolation->snapshotB.registry.getEntities<const ModelType>() : Entities<const ModelType>{};
+			(worldView.receivedInterpolation) ? worldView.receivedInterpolation->snapshotB.entities.getEntities<const ModelType>() : Entities<const ModelType>{};
 
 		{
 			GREM_PROFILE_BLOCK("Allocate model instances");
@@ -183,11 +183,11 @@ public:
 				const ModelJointController& modelJointController = entity.getNewComponent<ModelJointController>();
 				const SynchronizedEntityMap& synchronizedEntityMapB = entity.snapshotB.resources.getResource<SynchronizedEntityMap>();
 				const res::Model::JointIndex jointIndex = modelJointController.jointIndex;
-				const EntityID targetEntityID = synchronizedEntityMapB.findEntity(entity.snapshotB.registry, modelJointController.target);
+				const EntityID targetEntityID = synchronizedEntityMapB.findEntity(entity.snapshotB.entities, modelJointController.target);
 				if (!targetEntityID) {
 					return;
 				}
-				const ModelType* const modelType = entity.snapshotB.registry.findComponent<ModelType>(targetEntityID);
+				const ModelType* const modelType = entity.snapshotB.entities.findComponent<ModelType>(targetEntityID);
 				if (!modelType || *modelType == ModelType{}) {
 					return;
 				}
@@ -300,8 +300,8 @@ public:
 			const auto poseModelJointLight = [&](Span<const uint32_t> instanceIndices, Span<const ModelType> modelEntities, InterpolatedEntityView entity) -> void {
 				const ModelJointLight& modelJointLight = entity.getNewComponent<ModelJointLight>();
 				const SynchronizedEntityMap& synchronizedEntityMapB = entity.snapshotB.resources.getResource<SynchronizedEntityMap>();
-				if (const EntityID targetEntityID = synchronizedEntityMapB.findEntity(entity.snapshotB.registry, modelJointLight.target)) {
-					if (const ModelType* const modelType = entity.snapshotB.registry.findComponent<ModelType>(targetEntityID)) {
+				if (const EntityID targetEntityID = synchronizedEntityMapB.findEntity(entity.snapshotB.entities, modelJointLight.target)) {
+					if (const ModelType* const modelType = entity.snapshotB.entities.findComponent<ModelType>(targetEntityID)) {
 						if (*modelType != ModelType{}) {
 							const uint32_t instanceIndex = instanceIndices[static_cast<size_t>(modelType - modelEntities.data())];
 							if (instanceIndex != Limits<uint32_t>::MAX) {
@@ -905,8 +905,8 @@ private:
 		if (entity.hasComponent<PlayerID>() && entity.hasComponent<LocalPlayerID>() && entity.getNewComponent<PlayerID>() == worldView.playerID) {
 			if (entity.getNewComponent<LocalPlayerID>() == localPlayerID) {
 				const EntityID subtickEntityID =
-					worldView.subtickResources.getResource<SynchronizedEntityMap>().findEntity(worldView.subtickRegistry, synchronizedEntityID, entityType);
-				if (const LocalPlayerPerspective* const localPlayerPerspective = worldView.subtickRegistry.findComponent<LocalPlayerPerspective>(subtickEntityID)) {
+					worldView.subtickResources.getResource<SynchronizedEntityMap>().findEntity(worldView.subtickEntities, synchronizedEntityID, entityType);
+				if (const LocalPlayerPerspective* const localPlayerPerspective = worldView.subtickEntities.findComponent<LocalPlayerPerspective>(subtickEntityID)) {
 					if (localPlayerPerspective->aimPosition == localPlayerPerspective->viewPosition) {
 						return EntityRenderCategory::CURRENT_LOCAL_PLAYER_ENTITY_FIRST_PERSON_PERSPECTIVE;
 					}
@@ -921,9 +921,9 @@ private:
 			if (holderEntity && holderEntity->hasComponent<PlayerID>() && holderEntity->hasComponent<LocalPlayerID>() &&
 				holderEntity->getNewComponent<PlayerID>() == worldView.playerID) {
 				if (holderEntity->getNewComponent<LocalPlayerID>() == localPlayerID) {
-					const EntityID subtickHolderEntityID = worldView.subtickResources.getResource<SynchronizedEntityMap>().findEntity(worldView.subtickRegistry,
+					const EntityID subtickHolderEntityID = worldView.subtickResources.getResource<SynchronizedEntityMap>().findEntity(worldView.subtickEntities,
 						holderSynchronizedEntityID, holderEntity->getNewComponent<EntityType>());
-					if (const LocalPlayerPerspective* const localPlayerPerspective = worldView.subtickRegistry.findComponent<LocalPlayerPerspective>(subtickHolderEntityID)) {
+					if (const LocalPlayerPerspective* const localPlayerPerspective = worldView.subtickEntities.findComponent<LocalPlayerPerspective>(subtickHolderEntityID)) {
 						if (localPlayerPerspective->aimPosition == localPlayerPerspective->viewPosition) {
 							return EntityRenderCategory::CURRENT_LOCAL_PLAYER_WEAPON_ENTITY_FIRST_PERSON_PERSPECTIVE;
 						}

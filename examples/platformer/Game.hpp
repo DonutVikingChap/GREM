@@ -93,11 +93,11 @@ public:
 
 		inputManager.loadConfiguration<Action>(filesystem, "configuration/input.json");
 
-		loadLevel(simulation.registry, simulation.resources, graphics.device, graphics.renderer3D, filesystem, levelFilepath);
+		loadLevel(simulation.entities, simulation.resources, graphics.device, graphics.renderer3D, filesystem, levelFilepath);
 
 		{
 			const auto& [playerSpawnPosition, playerSpawnAngles] = getLevelPlayerSpawnPositionAndAngles(simulation.resources);
-			phys::EntityBuilder3D entity = simulation.registry.createEntity();
+			phys::EntityBuilder3D entity = simulation.entities.createEntity();
 			createPlayer(entity, simulation.resources, filesystem, "configuration/player1.json", playerSpawnPosition, playerSpawnAngles, {});
 			playerEntityID = entity.build();
 		}
@@ -171,7 +171,7 @@ protected:
 						}
 					} else if (pressed.keyCode == evt::KeyCode::F5) {
 						graphics.reloadShaders(filesystem);
-						loadLevel(simulation.registry, simulation.resources, graphics.device, graphics.renderer3D, filesystem, levelFilepath);
+						loadLevel(simulation.entities, simulation.resources, graphics.device, graphics.renderer3D, filesystem, levelFilepath);
 					} else if (pressed.keyCode == evt::KeyCode::F8) {
 						GREM_PROFILER_SAVE_NEXT_N_FRAMES(8, "platformer_profiler_trace_", ProfileFormat::TRACE_EVENT_FORMAT);
 					}
@@ -180,11 +180,11 @@ protected:
 				GREM_CASE_DEFAULT(const auto& other) break;
 			}
 			inputManager.handleEvent(event);
-			handlePlayerEvent(simulation.registry, event, playerHasControl);
+			handlePlayerEvent(simulation.entities, event, playerHasControl);
 		}
 
 		simulation.resources.addExternalResource(&frameInfo);
-		executor.executeSchedule(updateSchedule, simulation.registry, simulation.resources);
+		executor.executeSchedule(updateSchedule, simulation.entities, simulation.resources);
 		simulation.resources.removeResource<app::FrameInfo>();
 	}
 
@@ -201,7 +201,7 @@ protected:
 		const phys::Box3D levelBounds = getLevelBounds(simulation.resources);
 		const gfx::Sky3D& levelSky = getLevelSky(simulation.resources);
 
-		const PlayerCameraView playerCameraView = getPlayerCameraView(simulation.registry, playerEntityID, frameInfo.tickInterpolationAlpha);
+		const PlayerCameraView playerCameraView = getPlayerCameraView(simulation.entities, playerEntityID, frameInfo.tickInterpolationAlpha);
 		const phys::OrthonormalBasis3D cameraBasis = rotate(playerCameraView.angles);
 
 		graphics.camera3D.setView(gfx::WorldView3D{
@@ -228,7 +228,7 @@ protected:
 		simulation.resources.addExternalResource(&frameInfo);
 		simulation.resources.addExternalResource(&worldView);
 
-		executor.executeSchedule(poseSchedule, simulation.registry, simulation.resources);
+		executor.executeSchedule(poseSchedule, simulation.entities, simulation.resources);
 
 		{
 			gfx::RenderPass renderPass{graphics.device, graphics.swapchain, gfx::ClearValues{.color = Color::BLACK}, graphics.viewport};

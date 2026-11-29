@@ -60,7 +60,7 @@ public:
 		worldView.forEachEntityWithComponents<const DecalMaterialType, const DecalAttachmentFrame>(
 			[&](SynchronizedEntityID synchronizedEntityID, EntityType, InterpolatedEntityView entity) -> void {
 				const SynchronizedEntityID synchronizedTargetEntityID = entity.getNewAttribute<&DecalAttachmentFrame::target>();
-				const EntityID targetEntityID = entity.snapshotB.resources.getResource<SynchronizedEntityMap>().findEntity(entity.snapshotB.registry, synchronizedTargetEntityID);
+				const EntityID targetEntityID = entity.snapshotB.resources.getResource<SynchronizedEntityMap>().findEntity(entity.snapshotB.entities, synchronizedTargetEntityID);
 				if (!targetEntityID) {
 					return;
 				}
@@ -137,8 +137,8 @@ private:
 						(decalMaterialDescription.baseColorMapImageFilepath) ? *assetCache.getImage(*decalMaterialDescription.baseColorMapImageFilepath) : res::ImageView{},
 					.normalMapImage = (decalMaterialDescription.normalMapImageFilepath) ? *assetCache.getImage(*decalMaterialDescription.normalMapImageFilepath) : res::ImageView{},
 					.occlusionRoughnessMetallicMapImage = (decalMaterialDescription.occlusionRoughnessMetallicMapImageFilepath)
-				                                              ? *assetCache.getImage(*decalMaterialDescription.occlusionRoughnessMetallicMapImageFilepath)
-				                                              : res::ImageView{},
+					                                          ? *assetCache.getImage(*decalMaterialDescription.occlusionRoughnessMetallicMapImageFilepath)
+					                                          : res::ImageView{},
 					.emissiveMapImage =
 						(decalMaterialDescription.emissiveMapImageFilepath) ? *assetCache.getImage(*decalMaterialDescription.emissiveMapImageFilepath) : res::ImageView{},
 					.baseColorFactor = decalMaterialDescription.baseColorFactor,

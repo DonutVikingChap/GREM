@@ -26,12 +26,13 @@ public:
 private:
 	static void controlMovement(Entities<phys::ObjectActivity, phys::Position3D, phys::Scale3D, phys::LinearVelocity3D, phys::LinearAcceleration3D, MovementState,
 									const MovementType, const phys::Orientation3D, const phys::AngularVelocity3D, const phys::Collider3D>
-									entities,
+									movementEntities,
 		Entities<Aim> aimEntities, Entities<const Inventory> inventoryEntities, Entities<WeaponState, const WeaponType> weaponEntities, Entities<const PlayerID> playerEntities,
 		Entities<const phys::Position3D, const phys::Orientation3D, const phys::Scale3D, const phys::Collider3D, const phys::ObjectBounds3D> objectEntities, Events& events,
 		const phys::Broadphase3D& broadphase, const phys::SimulationOptions3D& simulationOptions, const Schema& schema, const SynchronizedEntityMap& synchronizedEntityMap,
 		TickIndex tickIndex) {
-		for (auto&& [entityID, activity, position, scale, linearVelocity, gravityAcceleration, movementState, movementType, orientation, angularVelocity, collider] : entities) {
+		for (auto&& [entityID, activity, position, scale, linearVelocity, gravityAcceleration, movementState, movementType, orientation, angularVelocity, collider] :
+			movementEntities) {
 			if ((entityID.getFlags() & (ENTITY_CLIENTSIDE | ENTITY_PHYSICS_PREDICTED)) == ENTITY_CLIENTSIDE) {
 				gravityAcceleration = {};
 				continue;

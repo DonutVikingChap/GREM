@@ -227,14 +227,14 @@ void GameState::updateCurrentPlayer() {
 	GREM_PROFILE_FUNCTION();
 
 	rescheduleIfNecessary();
-	executor.executeSchedule(updateCurrentPlayerSchedule, registry, resources);
+	executor.executeSchedule(updateCurrentPlayerSchedule, entities, resources);
 }
 
 void GameState::tick() {
 	GREM_PROFILE_FUNCTION();
 
 	rescheduleIfNecessary();
-	executor.executeSchedule(tickSchedule, registry, resources);
+	executor.executeSchedule(tickSchedule, entities, resources);
 }
 
 void GameState::emitEvent(Audio& audio, Graphics& graphics, TickIndex tickIndex, const Event& event) {
@@ -242,7 +242,7 @@ void GameState::emitEvent(Audio& audio, Graphics& graphics, TickIndex tickIndex,
 
 	for (const SystemsLayerStackEntry& systemsLayerStackEntry : Span{systemsLayerStack}.subspan(currentSystemsLayerStackOffset)) {
 		for (System* const system : systemsLayerStackEntry.systemList) {
-			system->emitEvent(audio, graphics, registry, resources, tickIndex, event);
+			system->emitEvent(audio, graphics, entities, resources, tickIndex, event);
 		}
 	}
 }
@@ -252,7 +252,7 @@ void GameState::cancelEvent(Audio& audio, Graphics& graphics, TickIndex tickInde
 
 	for (const SystemsLayerStackEntry& systemsLayerStackEntry : Span{systemsLayerStack}.subspan(currentSystemsLayerStackOffset)) {
 		for (System* const system : systemsLayerStackEntry.systemList) {
-			system->cancelEvent(audio, graphics, registry, resources, tickIndex, event);
+			system->cancelEvent(audio, graphics, entities, resources, tickIndex, event);
 		}
 	}
 }

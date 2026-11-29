@@ -140,8 +140,8 @@ public:
 			listenerPerspective.found = false;
 		}
 		worldView.subtickResources.getResource<PlayerEntityMap>().forEachPlayerEntity(worldView.playerID, [&](EntityID entityID) -> void {
-			const LocalPlayerID* const localPlayerID = worldView.subtickRegistry.findComponent<LocalPlayerID>(entityID);
-			const LocalPlayerPerspective* const perspective = worldView.subtickRegistry.findComponent<LocalPlayerPerspective>(entityID);
+			const LocalPlayerID* const localPlayerID = worldView.subtickEntities.findComponent<LocalPlayerID>(entityID);
+			const LocalPlayerPerspective* const perspective = worldView.subtickEntities.findComponent<LocalPlayerPerspective>(entityID);
 			if (localPlayerID && perspective) {
 				SoundListenerPerspective& listenerPerspective = soundInstances.listenerPerspectives[*localPlayerID];
 				listenerPerspective.inverseViewTransformation =

@@ -42,13 +42,13 @@ public:
 
 	[[nodiscard]] FPS_SHARED_API StringView getName() const noexcept;
 
-	FPS_SHARED_API SpawnedEntities spawn(EntityRegistry& registry, ResourceRegistry& resources, EntityID::Flags flags, phys::Position3D position = {},
+	FPS_SHARED_API SpawnedEntities spawn(EntityRegistry& entities, ResourceRegistry& resources, EntityID::Flags flags, phys::Position3D position = {},
 		phys::Orientation3D orientation = {}) const;
 
-	FPS_SHARED_API SpawnedEntities spawn(EntityRegistry& registry, ResourceRegistry& resources, EntityID::Flags flags, const EntityInitializer& rootEntityInitializer,
+	FPS_SHARED_API SpawnedEntities spawn(EntityRegistry& entities, ResourceRegistry& resources, EntityID::Flags flags, const EntityInitializer& rootEntityInitializer,
 		phys::Position3D position = {}, phys::Orientation3D orientation = {}) const;
 
-	FPS_SHARED_API SpawnedEntities spawn(EntityRegistry& registry, ResourceRegistry& resources, ParseEntityComponentContext& context, EntityID::Flags flags,
+	FPS_SHARED_API SpawnedEntities spawn(EntityRegistry& entities, ResourceRegistry& resources, ParseEntityComponentContext& context, EntityID::Flags flags,
 		const EntityInitializer& rootEntityInitializer, phys::Position3D position = {}, phys::Orientation3D orientation = {}) const;
 
 private:

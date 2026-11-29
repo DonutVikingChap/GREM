@@ -36,13 +36,11 @@ public:
 
 	void addRequiredResources(ResourceRegistry& resources, Audio*, Graphics*, exec::Task::ParallelCount) override {
 		resources.addSharedResource<ProjectileHits>();
-		resources.addSharedResource<ProjectilesToDestroy>();
 		resources.addSharedResource<ProjectileDebugVisualization>();
 	}
 
 	void removeResources(ResourceRegistry& resources, Audio*, Graphics*) noexcept override {
 		resources.removeResource<ProjectileHits>();
-		resources.removeResource<ProjectilesToDestroy>();
 		resources.removeResource<ProjectileDebugVisualization>();
 	}
 
@@ -80,13 +78,7 @@ private:
 		phys::Distance distance;
 	};
 
-	struct ProjectileHits {
-		ArrayList<Pair<EntityID, Hit>> hits{};
-	};
-
-	struct ProjectilesToDestroy {
-		ArrayList<EntityID> entities{};
-	};
+	struct ProjectileHits : ArrayList<Pair<EntityID, Hit>> {};
 
 	struct ProjectileDebugVisualization {
 		phys::DebugVisualization3D physicsDebugVisualization{};
@@ -171,12 +163,12 @@ private:
 			(worldView.predictionInterpolation->interpolationAlpha < 0.5f) ? worldView.predictionInterpolation->snapshotA : worldView.predictionInterpolation->snapshotB;
 		closestSnapshot.resources.getResource<phys::Broadphase3D>().traverseEntities(
 			[&](const EntityID& objectID) -> bool {
-				if (closestSnapshot.registry.hasComponent<ParticleType>(objectID)) {
+				if (closestSnapshot.entities.hasComponent<ParticleType>(objectID)) {
 					return false;
 				}
 
-				const SynchronizedEntityID* const synchronizedEntityID = closestSnapshot.registry.findComponent<SynchronizedEntityID>(objectID);
-				const EntityType* const entityType = closestSnapshot.registry.findComponent<EntityType>(objectID);
+				const SynchronizedEntityID* const synchronizedEntityID = closestSnapshot.entities.findComponent<SynchronizedEntityID>(objectID);
+				const EntityType* const entityType = closestSnapshot.entities.findComponent<EntityType>(objectID);
 				if (!synchronizedEntityID || !entityType || *synchronizedEntityID >= projectileSynchronizedEntityID || *synchronizedEntityID == projectileOwner) {
 					return false;
 				}
@@ -237,7 +229,7 @@ private:
 	}
 
 	[[nodiscard]] static Optional<Hit> fastForwardProjectile(ProjectileDebugVisualization& projectileDebugVisualization, ProjectileState& projectileState,
-		SynchronizedEntityID synchronizedEntityID, const EntityRegistry& registry, const ResourceRegistry& resources, const CurrentPlayer& currentPlayer, Timestamp startTimestamp,
+		SynchronizedEntityID synchronizedEntityID, const EntityRegistry& entities, const ResourceRegistry& resources, const CurrentPlayer& currentPlayer, Timestamp startTimestamp,
 		Timestamp endTimestamp, Duration tickInterval) {
 		GREM_ASSERT(tickInterval > Duration{});
 		const phys::Position3D oldProjectilePosition = projectileState.position;
@@ -251,22 +243,22 @@ private:
 		projectileDebugVisualization.physicsDebugVisualization.drawWorldLineSegment(oldProjectilePosition, newProjectilePosition, Color::LIME);
 		projectileDebugVisualization.physicsDebugVisualization.drawWorldPoint(newProjectilePosition, Color::LIME, 1.5_x);
 
-		const WorldView worldView = currentPlayer.getWorldViewAtTimestamp(registry, resources, {}, startTimestamp);
+		const WorldView worldView = currentPlayer.getWorldViewAtTimestamp(entities, resources, {}, startTimestamp);
 		return detectLagCompensatedHit(projectileDebugVisualization, worldView, synchronizedEntityID, projectileState.owner, *ray);
 	}
 
 	static void clearProjectileHits(ProjectileHits& projectileHits) {
-		projectileHits.hits.clear();
+		projectileHits.clear();
 	}
 
-	static void fireCurrentPlayerProjectiles(EntityRegistry& registry, ResourceRegistry& resources, ProjectileDebugVisualization& projectileDebugVisualization,
+	static void fireCurrentPlayerProjectiles(EntityRegistry& entities, ResourceRegistry& resources, ProjectileDebugVisualization& projectileDebugVisualization,
 		ProjectileHits& projectileHits, const Schema& schema, const SynchronizedEntityMap& synchronizedEntityMap, const PlayerEntityMap& playerEntityMap,
 		const CurrentPlayer& currentPlayer, Duration tickInterval) {
 		const Timestamp minInterpolationTimestamp = currentPlayer.subtickBeginTimestamp.withTimeAdded(-MAX_LAG_COMPENSATION_DURATION, tickInterval);
 
 		playerEntityMap.forEachPlayerEntity(currentPlayer.playerID, currentPlayer.localPlayerID, [&](EntityID entityID) -> void {
-			const SynchronizedEntityID* const synchronizedPlayerEntityID = registry.findComponent<SynchronizedEntityID>(entityID);
-			const Aim* const playerAim = registry.findComponent<Aim>(entityID);
+			const SynchronizedEntityID* const synchronizedPlayerEntityID = entities.findComponent<SynchronizedEntityID>(entityID);
+			const Aim* const playerAim = entities.findComponent<Aim>(entityID);
 			if (!synchronizedPlayerEntityID || !playerAim) {
 				return;
 			}
@@ -285,14 +277,14 @@ private:
 			}
 
 			const SynchronizedEntityID synchronizedWeaponEntityID = playerEntity->getNewAttribute<&Inventory::equippedWeapon>();
-			const EntityID weaponEntityID = synchronizedEntityMap.findEntity(registry, synchronizedWeaponEntityID);
+			const EntityID weaponEntityID = synchronizedEntityMap.findEntity(entities, synchronizedWeaponEntityID);
 			if (!weaponEntityID) {
 				return;
 			}
 
-			const WeaponIntermediateState* const weaponIntermediateState = registry.findComponent<WeaponIntermediateState>(weaponEntityID);
-			const WeaponType* const weaponType = registry.findComponent<WeaponType>(weaponEntityID);
-			const WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID);
+			const WeaponIntermediateState* const weaponIntermediateState = entities.findComponent<WeaponIntermediateState>(weaponEntityID);
+			const WeaponType* const weaponType = entities.findComponent<WeaponType>(weaponEntityID);
+			const WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID);
 			if (!weaponIntermediateState || !weaponType || !weaponState) {
 				return;
 			}
@@ -304,7 +296,7 @@ private:
 			const phys::PitchYaw projectileAngles = playerAim->angles + aimDeviation;
 			const phys::LinearVelocity3D projectileVelocity = convertAnglesToForwardDirection(projectileAngles) * weaponDescription.muzzleVelocity;
 			for (size_t i = 0; i < weaponIntermediateState->projectilesToFire; ++i) {
-				const auto [projectileEntityID, synchronizedProjectileEntityID] = spawnEntity(registry, resources, EntityType{"PROJECTILE"}, EntityID::Flags{},
+				const auto [projectileEntityID, synchronizedProjectileEntityID] = spawnEntity(entities, resources, EntityType{"PROJECTILE"}, EntityID::Flags{},
 					ComponentInitializers{
 						ProjectileType{weaponDescription.projectileType},
 						ProjectileState{
@@ -316,16 +308,16 @@ private:
 						DestroyCountdown{
 							.destroyOnTickIndex = currentPlayer.subtickBeginTimestamp.withTimeAdded(weaponDescription.projectileLifeTime, tickInterval).getTickIndex()},
 					});
-				if (ProjectileState* const projectileState = registry.findComponent<ProjectileState>(projectileEntityID)) {
-					if (registry.hasComponent<ProjectileType>(projectileEntityID)) {
+				if (ProjectileState* const projectileState = entities.findComponent<ProjectileState>(projectileEntityID)) {
+					if (entities.hasComponent<ProjectileType>(projectileEntityID)) {
 						const Duration receivedInterpolationTimeDifference = getTimeBetween(receivedInterpolationTimestamp, currentPlayer.subtickBeginTimestamp, tickInterval);
 						const Timestamp beginTimestamp = currentPlayer.subtickBeginTimestamp;
 						const Timestamp endTimestamp = beginTimestamp.withTimeAdded(receivedInterpolationTimeDifference, tickInterval);
-						if (const Optional<Hit> hit = fastForwardProjectile(projectileDebugVisualization, *projectileState, synchronizedProjectileEntityID, registry, resources,
+						if (const Optional<Hit> hit = fastForwardProjectile(projectileDebugVisualization, *projectileState, synchronizedProjectileEntityID, entities, resources,
 								currentPlayer, beginTimestamp, endTimestamp, tickInterval)) {
 							projectileDebugVisualization.physicsDebugVisualization.drawWorldPoint(hit->point, Color::GREEN, 2.5_x);
 							projectileDebugVisualization.physicsDebugVisualization.drawWorldVector(hit->point, hit->normal, Color::FOREST_GREEN, 1_x, 2.5_x);
-							projectileHits.hits.emplace_back(projectileEntityID, *hit);
+							projectileHits.emplace_back(projectileEntityID, *hit);
 						}
 					}
 				}
@@ -345,49 +337,49 @@ private:
 			if (const Optional<Hit> hit = detectHit(projectileDebugVisualization, targetEntities, broadphase, projectileState.owner, oldPosition, projectileState.position)) {
 				projectileDebugVisualization.physicsDebugVisualization.drawWorldPoint(hit->point, Color::GREEN, 2.5_x);
 				projectileDebugVisualization.physicsDebugVisualization.drawWorldVector(hit->point, hit->normal, Color::FOREST_GREEN, 1_x, 2.5_x);
-				projectileHits.hits.emplace_back(entityID, *hit);
+				projectileHits.emplace_back(entityID, *hit);
 			}
 		}
 	}
 
-	static void processProjectileHits(EntityRegistry& registry, ResourceRegistry& resources, Events& events, const ProjectileHits& projectileHits, const Schema& schema,
+	static void processProjectileHits(EntityRegistry& entities, ResourceRegistry& resources, Events& events, const ProjectileHits& projectileHits, const Schema& schema,
 		const SynchronizedEntityMap& synchronizedEntityMap, TickIndex tickIndex, Duration tickInterval) {
 		rng::Xoroshiro128PlusPlusEngine numberGenerator{static_cast<rng::Xoroshiro128PlusPlusEngine::result_type>(tickIndex - TickIndex{})};
-		for (const auto& [projectileEntityID, hit] : projectileHits.hits) {
-			const ProjectileDescription& projectileDescription = schema.getProjectileDescription(registry.getComponent<ProjectileType>(projectileEntityID));
-			const phys::LinearVelocity3D projectileLinearVelocity = registry.getComponent<ProjectileState>(projectileEntityID).linearVelocity;
-			registry.destroyEntity(projectileEntityID);
+		for (const auto& [projectileEntityID, hit] : projectileHits) {
+			const ProjectileDescription& projectileDescription = schema.getProjectileDescription(entities.getComponent<ProjectileType>(projectileEntityID));
+			const phys::LinearVelocity3D projectileLinearVelocity = entities.getComponent<ProjectileState>(projectileEntityID).linearVelocity;
+			entities.destroyEntity(projectileEntityID);
 
-			const EntityID hitEntityID = synchronizedEntityMap.findEntity(registry, hit.synchronizedEntityID, hit.entityType);
+			const EntityID hitEntityID = synchronizedEntityMap.findEntity(entities, hit.synchronizedEntityID, hit.entityType);
 			if (!hitEntityID) {
 				continue;
 			}
 
-			const phys::Position3D hitObjectPosition = registry.getComponent<phys::Position3D>(hitEntityID);
-			const phys::Orientation3D hitObjectOrientation = registry.getComponent<phys::Orientation3D>(hitEntityID);
-			const phys::LinearVelocity3D hitObjectLinearVelocity = registry.getComponent<phys::LinearVelocity3D>(hitEntityID);
+			const phys::Position3D hitObjectPosition = entities.getComponent<phys::Position3D>(hitEntityID);
+			const phys::Orientation3D hitObjectOrientation = entities.getComponent<phys::Orientation3D>(hitEntityID);
+			const phys::LinearVelocity3D hitObjectLinearVelocity = entities.getComponent<phys::LinearVelocity3D>(hitEntityID);
 
 			const phys::Orientation3D particleOrientation = phys::Orientation3D::lookAt(hit.normal, phys::Y_AXIS_3D);
 			const phys::Orientation3D decalOrientation = phys::Orientation3D::lookAt(-hit.normal, phys::Y_AXIS_3D);
 
-			if (const DamageableType* const damageableType = registry.findComponent<DamageableType>(hitEntityID); damageableType && *damageableType != DamageableType{}) {
+			if (const DamageableType* const damageableType = entities.findComponent<DamageableType>(hitEntityID); damageableType && *damageableType != DamageableType{}) {
 				const DamageableDescription& damageableDescription = schema.getDamageableDescription(*damageableType);
 
-				if (DamageableState* const damageableState = registry.findComponent<DamageableState>(hitEntityID)) {
+				if (DamageableState* const damageableState = entities.findComponent<DamageableState>(hitEntityID)) {
 					damageableState->lastDamagedOnTickIndex = tickIndex;
 				}
 
-				if (Health* const health = registry.findComponent<Health>(hitEntityID)) {
+				if (Health* const health = entities.findComponent<Health>(hitEntityID)) {
 					if (health->health > 0.0f) {
 						health->health -= projectileDescription.damage;
 						if (health->health <= 0.0f) {
 							health->health = 0.0f;
 							for (const ParticleType particleType : damageableDescription.impactParticleTypes) {
-								spawnParticle(registry, resources, numberGenerator, particleType, EntityID::Flags{}, hit.point, particleOrientation, hitObjectLinearVelocity,
+								spawnParticle(entities, resources, numberGenerator, particleType, EntityID::Flags{}, hit.point, particleOrientation, hitObjectLinearVelocity,
 									hitEntityID, tickIndex, tickInterval);
 							}
 							for (const ParticleType particleType : damageableDescription.deathParticleTypes) {
-								spawnParticle(registry, resources, numberGenerator, particleType, EntityID::Flags{}, hitObjectPosition, hitObjectOrientation,
+								spawnParticle(entities, resources, numberGenerator, particleType, EntityID::Flags{}, hitObjectPosition, hitObjectOrientation,
 									hitObjectLinearVelocity, hitEntityID, tickIndex, tickInterval);
 							}
 							if (damageableDescription.unkillable) {
@@ -396,7 +388,7 @@ private:
 								}
 							} else {
 								if (damageableDescription.deathSound != SoundType{}) {
-									const PlayerID playerID = registry.getComponentOr<PlayerID>(hitEntityID, PlayerID{});
+									const PlayerID playerID = entities.getComponentOr<PlayerID>(hitEntityID, PlayerID{});
 									if (playerID) {
 										events.push_back(PlayerAssociatedWorldSpaceSoundPlayedEvent{
 											.soundType = damageableDescription.deathSound,
@@ -410,7 +402,7 @@ private:
 										});
 									}
 								}
-								killEntity(registry, resources, hitEntityID);
+								killEntity(entities, resources, hitEntityID);
 							}
 							continue;
 						}
@@ -419,7 +411,7 @@ private:
 
 				const phys::Speed speedLoss = damageableDescription.speedLossPerUnitDamage * projectileDescription.damage;
 				if (speedLoss > 0) {
-					phys::LinearVelocity3D& linearVelocity = registry.getComponent<phys::LinearVelocity3D>(hitEntityID);
+					phys::LinearVelocity3D& linearVelocity = entities.getComponent<phys::LinearVelocity3D>(hitEntityID);
 					const phys::Speed speed = length(linearVelocity);
 					if (speed <= speedLoss) {
 						linearVelocity = {};
@@ -429,12 +421,12 @@ private:
 				}
 
 				if (damageableDescription.impactDecalMaterialType != DecalMaterialType{}) {
-					spawnDecal(registry, resources, damageableDescription.impactDecalMaterialType, EntityID::Flags{}, hit.point, decalOrientation,
+					spawnDecal(entities, resources, damageableDescription.impactDecalMaterialType, EntityID::Flags{}, hit.point, decalOrientation,
 						damageableDescription.impactDecalSize, damageableDescription.impactDecalRange, hitEntityID, tickIndex, tickInterval);
 				}
 
 				for (const ParticleType particleType : damageableDescription.impactParticleTypes) {
-					spawnParticle(registry, resources, numberGenerator, particleType, EntityID::Flags{}, hit.point, particleOrientation, hitObjectLinearVelocity, hitEntityID,
+					spawnParticle(entities, resources, numberGenerator, particleType, EntityID::Flags{}, hit.point, particleOrientation, hitObjectLinearVelocity, hitEntityID,
 						tickIndex, tickInterval);
 				}
 				continue;
@@ -442,9 +434,9 @@ private:
 
 			if (const Optional<phys::Direction3D> projectileDirection = tryNormalize(projectileLinearVelocity)) {
 				const phys::Direction3D axis = -*projectileDirection;
-				phys::AngularVelocity3D& hitObjectAngularVelocity = registry.getComponent<phys::AngularVelocity3D>(hitEntityID);
-				const phys::InverseMass hitObjectInverseMass = registry.getComponent<phys::InverseMass>(hitEntityID);
-				const phys::InverseMomentOfInertiaTensor3D& hitObjectInverseMomentOfInertiaTensor = registry.getComponent<phys::InverseMomentOfInertiaTensor3D>(hitEntityID);
+				phys::AngularVelocity3D& hitObjectAngularVelocity = entities.getComponent<phys::AngularVelocity3D>(hitEntityID);
+				const phys::InverseMass hitObjectInverseMass = entities.getComponent<phys::InverseMass>(hitEntityID);
+				const phys::InverseMomentOfInertiaTensor3D& hitObjectInverseMomentOfInertiaTensor = entities.getComponent<phys::InverseMomentOfInertiaTensor3D>(hitEntityID);
 				const phys::Length3D hitObjectOffset = hit.point - hitObjectPosition;
 				const phys::LinearVelocity3D hitObjectVelocity = phys::calculatePointVelocity(hitObjectLinearVelocity, hitObjectAngularVelocity, hitObjectOffset);
 				const phys::LinearVelocity3D relativeVelocity = hitObjectVelocity - projectileLinearVelocity;
@@ -460,8 +452,8 @@ private:
 				const phys::LinearImpulse1D impulseAlongAxis = combinedEffectivedMassAlongAxis * -relativeVelocityAlongAxis;
 				const phys::LinearImpulse3D linearImpulse = impulseAlongAxis * axis;
 				phys::applyCorrectionImpulse(                                   //
-					registry.getComponent<phys::ObjectActivity>(hitEntityID),   //
-					registry.getComponent<phys::LinearVelocity3D>(hitEntityID), //
+					entities.getComponent<phys::ObjectActivity>(hitEntityID),   //
+					entities.getComponent<phys::LinearVelocity3D>(hitEntityID), //
 					hitObjectAngularVelocity,                                   //
 					hitObjectInverseMass,                                       //
 					hitObjectInverseMomentOfInertiaTensor,                      //
@@ -470,12 +462,12 @@ private:
 			}
 
 			if (projectileDescription.impactDecalMaterialType != DecalMaterialType{}) {
-				spawnDecal(registry, resources, projectileDescription.impactDecalMaterialType, EntityID::Flags{}, hit.point, decalOrientation,
+				spawnDecal(entities, resources, projectileDescription.impactDecalMaterialType, EntityID::Flags{}, hit.point, decalOrientation,
 					projectileDescription.impactDecalSize, projectileDescription.impactDecalRange, hitEntityID, tickIndex, tickInterval);
 			}
 
 			for (const ParticleType particleType : projectileDescription.impactParticleTypes) {
-				spawnParticle(registry, resources, numberGenerator, particleType, EntityID::Flags{}, hit.point, particleOrientation, hitObjectLinearVelocity, hitEntityID,
+				spawnParticle(entities, resources, numberGenerator, particleType, EntityID::Flags{}, hit.point, particleOrientation, hitObjectLinearVelocity, hitEntityID,
 					tickIndex, tickInterval);
 			}
 		}

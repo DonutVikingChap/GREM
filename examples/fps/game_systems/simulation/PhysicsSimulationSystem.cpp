@@ -50,50 +50,50 @@ private:
 		TimePoint physicsStartTime{};
 	};
 
-	struct ExpiredJoints {
-		ArrayList<EntityID> entities{};
-	};
+	struct ExpiredJoints : ArrayList<EntityID> {};
 
 	static void startPerformanceTimer(EntityRegistry&, ResourceRegistry&, PerformanceTimer& performanceTimer) {
 		performanceTimer.physicsStartTime = Clock::now();
 	}
 
-	static void updatePhysicsJoints(EntityRegistry& registry, const ResourceRegistry& resources, ExpiredJoints& expiredJoints, const SynchronizedEntityMap& synchronizedEntityMap) {
-		for (const auto& [entityID, jointConnectedObjects, genericJointOptions] : registry.getEntities<const JointConnectedObjects, const phys::GenericJointOptions3D>()) {
-			const EntityID objectIDA = synchronizedEntityMap.findEntity(registry, jointConnectedObjects.first);
-			const EntityID objectIDB = synchronizedEntityMap.findEntity(registry, jointConnectedObjects.second);
-			if (!registry.hasComponent<phys::ObjectActivity>(objectIDA) || !registry.hasComponent<phys::ObjectActivity>(objectIDB)) {
-				expiredJoints.entities.push_back(entityID);
+	static void updatePhysicsJoints(EntityRegistry& entities, const ResourceRegistry& resources, ExpiredJoints& expiredJoints, const SynchronizedEntityMap& synchronizedEntityMap) {
+		expiredJoints.clear();
+
+		for (const auto& [entityID, jointConnectedObjects, genericJointOptions] : entities.getEntities<const JointConnectedObjects, const phys::GenericJointOptions3D>()) {
+			const EntityID objectIDA = synchronizedEntityMap.findEntity(entities, jointConnectedObjects.first);
+			const EntityID objectIDB = synchronizedEntityMap.findEntity(entities, jointConnectedObjects.second);
+			if (!entities.hasComponent<phys::ObjectActivity>(objectIDA) || !entities.hasComponent<phys::ObjectActivity>(objectIDB)) {
+				expiredJoints.push_back(entityID);
 				continue;
 			}
 
-			if (phys::JointConnectedObjects* const jointConnectedObjectIDs = registry.findComponent<phys::JointConnectedObjects>(entityID)) {
+			if (phys::JointConnectedObjects* const jointConnectedObjectIDs = entities.findComponent<phys::JointConnectedObjects>(entityID)) {
 				*jointConnectedObjectIDs = {objectIDA, objectIDB};
-				registry.getComponent<phys::JointAttachmentOffsets3D>(entityID) = genericJointOptions.attachmentOffsets;
-				registry.getComponent<phys::JointAttachmentOrientations3D>(entityID) = genericJointOptions.attachmentOrientations;
+				entities.getComponent<phys::JointAttachmentOffsets3D>(entityID) = genericJointOptions.attachmentOffsets;
+				entities.getComponent<phys::JointAttachmentOrientations3D>(entityID) = genericJointOptions.attachmentOrientations;
 				if (genericJointOptions.linearConstraint) {
-					registry.getComponent<phys::JointLinearConstraint3D>(entityID) = *genericJointOptions.linearConstraint;
+					entities.getComponent<phys::JointLinearConstraint3D>(entityID) = *genericJointOptions.linearConstraint;
 				}
 				if (genericJointOptions.distanceConstraint) {
-					registry.getComponent<phys::JointDistanceConstraint3D>(entityID) = *genericJointOptions.distanceConstraint;
+					entities.getComponent<phys::JointDistanceConstraint3D>(entityID) = *genericJointOptions.distanceConstraint;
 				}
 				if (genericJointOptions.coneConstraint) {
-					registry.getComponent<phys::JointConeConstraint3D>(entityID) = *genericJointOptions.coneConstraint;
+					entities.getComponent<phys::JointConeConstraint3D>(entityID) = *genericJointOptions.coneConstraint;
 				}
 				if (genericJointOptions.twistConstraint) {
-					registry.getComponent<phys::JointTwistConstraint3D>(entityID) = *genericJointOptions.twistConstraint;
+					entities.getComponent<phys::JointTwistConstraint3D>(entityID) = *genericJointOptions.twistConstraint;
 				}
 				if (genericJointOptions.angularConstraint) {
-					registry.getComponent<phys::JointAngularConstraint3D>(entityID) = *genericJointOptions.angularConstraint;
+					entities.getComponent<phys::JointAngularConstraint3D>(entityID) = *genericJointOptions.angularConstraint;
 				}
-				registry.getComponent<phys::JointFlags3D>(entityID) = genericJointOptions.flags;
+				entities.getComponent<phys::JointFlags3D>(entityID) = genericJointOptions.flags;
 			} else {
-				phys::Simulation3D::addGenericJointComponents(registry, resources, entityID, {objectIDA, objectIDB}, genericJointOptions);
+				phys::Simulation3D::addGenericJointComponents(entities, resources, entityID, {objectIDA, objectIDB}, genericJointOptions);
 			}
 		}
 
-		for (const EntityID entityID : expiredJoints.entities) {
-			registry.destroyEntity(entityID);
+		for (const EntityID entityID : expiredJoints) {
+			entities.destroyEntity(entityID);
 		}
 	}
 

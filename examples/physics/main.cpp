@@ -83,9 +83,9 @@ protected:
 						const phys::Broadphase2D& broadphase = simulation.resources.getResource<phys::Broadphase2D>();
 
 						phys::EntityID clickedObjectID{};
-						broadphase.testPoint(cursorPosition, phys::CollisionFilter{}, simulation.registry, phys::CollisionFilterTest{},
+						broadphase.testPoint(cursorPosition, phys::CollisionFilter{}, simulation.entities, phys::CollisionFilterTest{},
 							[&](phys::EntityID objectID, phys::CollisionFilterTestResult) -> bool {
-								if (simulation.registry.getComponent<phys::ObjectActivity>(objectID).isCorrectable) {
+								if (simulation.entities.getComponent<phys::ObjectActivity>(objectID).isCorrectable) {
 									clickedObjectID = objectID;
 									return true;
 								}
@@ -99,7 +99,7 @@ protected:
 							}
 						} else if (pressed.mouseButton == evt::MouseButton::RIGHT) {
 							if (clickedObjectID) {
-								simulation.registry.destroyEntity(clickedObjectID);
+								simulation.entities.destroyEntity(clickedObjectID);
 							}
 						}
 					}
@@ -122,7 +122,7 @@ protected:
 				}
 				GREM_CASE(const evt::KeyPressedEvent& pressed) {
 					if (pressed.keyCode == evt::KeyCode::SPACE) {
-						createRandomShapeObject(simulation.registry.getComponent<phys::Position2D>(cursorObjectID));
+						createRandomShapeObject(simulation.entities.getComponent<phys::Position2D>(cursorObjectID));
 					} else if (pressed.keyCode == evt::KeyCode::F2) {
 						showFPS = !showFPS;
 					} else if (pressed.keyCode == evt::KeyCode::F4) {
@@ -147,7 +147,7 @@ protected:
 			skippedSimulationTime = {};
 		}
 
-		lastSimulationState = simulation.registry;
+		lastSimulationState = simulation.entities;
 
 		const Offset2D windowPosition = window.getPosition();
 		if (windowPosition != lastWindowPosition) {
@@ -157,7 +157,7 @@ protected:
 			};
 			lastWindowPosition = windowPosition;
 
-			for (auto&& [entityID, position, activity] : simulation.registry.getEntities<phys::Position2D, phys::ObjectActivity>()) {
+			for (auto&& [entityID, position, activity] : simulation.entities.getEntities<phys::Position2D, phys::ObjectActivity>()) {
 				if (activity.isCorrectable) {
 					position -= windowMotion;
 					activity.isActive = true;
@@ -167,12 +167,12 @@ protected:
 		}
 
 		if (cursorMotion != 0) {
-			simulation.registry.getComponent<phys::ObjectActivity>(cursorObjectID).isActive = true;
-			simulation.registry.getComponent<phys::ObjectActivity>(cursorObjectID).stepsResting = 0;
-			simulation.registry.getComponent<phys::LinearVelocity2D>(cursorObjectID) = cursorMotion / simulation.resources.getResource<phys::SimulationOptions2D>().stepInterval;
+			simulation.entities.getComponent<phys::ObjectActivity>(cursorObjectID).isActive = true;
+			simulation.entities.getComponent<phys::ObjectActivity>(cursorObjectID).stepsResting = 0;
+			simulation.entities.getComponent<phys::LinearVelocity2D>(cursorObjectID) = cursorMotion / simulation.resources.getResource<phys::SimulationOptions2D>().stepInterval;
 			cursorMotion = {};
 		} else {
-			simulation.registry.getComponent<phys::LinearVelocity2D>(cursorObjectID) = {};
+			simulation.entities.getComponent<phys::LinearVelocity2D>(cursorObjectID) = {};
 		}
 
 		simulation.step();
@@ -182,7 +182,7 @@ protected:
 			simulation.drawDebugVisualization(debugVisualization);
 		}
 
-		simulation.registry.getComponent<phys::Position2D>(cursorObjectID) = cursorPosition;
+		simulation.entities.getComponent<phys::Position2D>(cursorObjectID) = cursorPosition;
 	}
 
 	void skipTick(Duration tickInterval) override {
@@ -193,7 +193,7 @@ protected:
 		instances2D.clear();
 
 		for (auto&& [entityID, position, orientation, scale, collider, color] :
-			simulation.registry.getEntities<const phys::Position2D, const phys::Orientation2D, const phys::Scale2D, const phys::Collider2D, const Color>()) {
+			simulation.entities.getEntities<const phys::Position2D, const phys::Orientation2D, const phys::Scale2D, const phys::Collider2D, const Color>()) {
 			if (!lastSimulationState.containsEntity(entityID)) {
 				continue;
 			}
@@ -340,19 +340,19 @@ private:
 		const vec2 topRight = bottomLeft + vec2{viewport.region.size};
 		const vec2 center = midpoint(bottomLeft, topRight);
 
-		simulation.registry.getComponent<phys::Position2D>(leftWallObjectID) = {
+		simulation.entities.getComponent<phys::Position2D>(leftWallObjectID) = {
 			bottomLeft.x * PIXEL_LENGTH_UNIT,
 			center.y * PIXEL_LENGTH_UNIT,
 		};
-		simulation.registry.getComponent<phys::Position2D>(rightWallObjectID) = {
+		simulation.entities.getComponent<phys::Position2D>(rightWallObjectID) = {
 			topRight.x * PIXEL_LENGTH_UNIT,
 			center.y * PIXEL_LENGTH_UNIT,
 		};
-		simulation.registry.getComponent<phys::Position2D>(floorObjectID) = {
+		simulation.entities.getComponent<phys::Position2D>(floorObjectID) = {
 			center.x * PIXEL_LENGTH_UNIT,
 			bottomLeft.y * PIXEL_LENGTH_UNIT,
 		};
-		simulation.registry.getComponent<phys::Position2D>(ceilingObjectID) = {
+		simulation.entities.getComponent<phys::Position2D>(ceilingObjectID) = {
 			center.x * PIXEL_LENGTH_UNIT,
 			topRight.y * PIXEL_LENGTH_UNIT,
 		};
@@ -362,7 +362,7 @@ private:
 		simulation.updateObjectBounds(floorObjectID);
 		simulation.updateObjectBounds(ceilingObjectID);
 
-		for (auto&& [entityID, activity] : simulation.registry.getEntities<phys::ObjectActivity>()) {
+		for (auto&& [entityID, activity] : simulation.entities.getEntities<phys::ObjectActivity>()) {
 			if (activity.isCorrectable) {
 				activity.isActive = true;
 				activity.stepsResting = 0;
@@ -442,8 +442,8 @@ private:
 	}
 
 	void createCursorJoint(phys::EntityID objectID) {
-		const phys::Position2D position = simulation.registry.getComponent<phys::Position2D>(objectID);
-		const phys::Orientation2D orientation = simulation.registry.getComponent<phys::Orientation2D>(objectID);
+		const phys::Position2D position = simulation.entities.getComponent<phys::Position2D>(objectID);
+		const phys::Orientation2D orientation = simulation.entities.getComponent<phys::Orientation2D>(objectID);
 		cursorJointID =
 			simulation
 				.createWeld({cursorObjectID, objectID},
@@ -455,13 +455,13 @@ private:
 	}
 
 	void destroyCursorJoint() {
-		if (const phys::JointConnectedObjects* const connectedObjects = simulation.registry.findComponent<phys::JointConnectedObjects>(cursorJointID)) {
-			if (phys::ObjectActivity* const objectActivity = simulation.registry.findComponent<phys::ObjectActivity>(connectedObjects->second)) {
+		if (const phys::JointConnectedObjects* const connectedObjects = simulation.entities.findComponent<phys::JointConnectedObjects>(cursorJointID)) {
+			if (phys::ObjectActivity* const objectActivity = simulation.entities.findComponent<phys::ObjectActivity>(connectedObjects->second)) {
 				objectActivity->isActive = true;
 				objectActivity->stepsResting = 0;
 			}
 		}
-		simulation.registry.destroyEntity(cursorJointID);
+		simulation.entities.destroyEntity(cursorJointID);
 		cursorJointID = {};
 	}
 
@@ -478,7 +478,7 @@ private:
 	gfx::Texture checkeredSquareTexture;
 	gfx::Texture checkeredCircleTexture;
 	phys::Simulation2D simulation;
-	phys::EntityRegistry2D lastSimulationState = simulation.registry;
+	phys::EntityRegistry2D lastSimulationState = simulation.entities;
 	phys::DebugVisualization2D debugVisualization{};
 	phys::EntityID leftWallObjectID = createWallObject(-90_degrees);
 	phys::EntityID rightWallObjectID = createWallObject(90_degrees);

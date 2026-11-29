@@ -24,23 +24,23 @@ public:
 	}
 
 private:
-	struct InvalidatedDecals {
-		ArrayList<EntityID> entities{};
-	};
+	struct InvalidatedDecals : ArrayList<EntityID> {};
 
-	static void destroyDecalsWithoutValidTargets(EntityRegistry& registry, InvalidatedDecals& invalidatedDecals, const SynchronizedEntityMap& synchronizedEntityMap) {
-		invalidatedDecals.entities.clear();
-		for (auto&& [entityID, decalAttachmentFrame] : registry.getEntities<const DecalAttachmentFrame>()) {
-			if (const EntityID targetEntityID = synchronizedEntityMap.findEntity(registry, decalAttachmentFrame.target)) {
-				if (registry.hasComponent<phys::Position3D>(targetEntityID) && registry.hasComponent<phys::Orientation3D>(targetEntityID) &&
-					registry.hasComponent<phys::Scale3D>(targetEntityID)) {
+	static void destroyDecalsWithoutValidTargets(EntityRegistry& entities, InvalidatedDecals& invalidatedDecals, const SynchronizedEntityMap& synchronizedEntityMap) {
+		invalidatedDecals.clear();
+
+		for (auto&& [entityID, decalAttachmentFrame] : entities.getEntities<const DecalAttachmentFrame>()) {
+			if (const EntityID targetEntityID = synchronizedEntityMap.findEntity(entities, decalAttachmentFrame.target)) {
+				if (entities.hasComponent<phys::Position3D>(targetEntityID) && entities.hasComponent<phys::Orientation3D>(targetEntityID) &&
+					entities.hasComponent<phys::Scale3D>(targetEntityID)) {
 					continue;
 				}
 			}
-			invalidatedDecals.entities.push_back(entityID);
+			invalidatedDecals.push_back(entityID);
 		}
-		for (const EntityID entityID : invalidatedDecals.entities) {
-			registry.destroyEntity(entityID);
+
+		for (const EntityID entityID : invalidatedDecals) {
+			entities.destroyEntity(entityID);
 		}
 	}
 };

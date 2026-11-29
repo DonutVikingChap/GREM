@@ -405,19 +405,19 @@ void animatePlayerInventories(exec::Entities<PlayerInventory> playerEntities, co
 	}
 }
 
-void handlePlayerInteractions(phys::EntityRegistry3D& registry, const PlayerSettings& settings, const phys::Broadphase3D& broadphase,
+void handlePlayerInteractions(phys::EntityRegistry3D& entities, const PlayerSettings& settings, const phys::Broadphase3D& broadphase,
 	const phys::SimulationOptions3D& simulationOptions) {
-	for (auto&& [entityID, interaction, position, input, camera] : registry.getEntities<PlayerInteraction, const phys::Position3D, const PlayerInput, const PlayerCamera>()) {
-		const PlayerCameraView playerCameraView = getPlayerCameraView(registry, entityID, 1.0f);
+	for (auto&& [entityID, interaction, position, input, camera] : entities.getEntities<PlayerInteraction, const phys::Position3D, const PlayerInput, const PlayerCamera>()) {
+		const PlayerCameraView playerCameraView = getPlayerCameraView(entities, entityID, 1.0f);
 
 		const phys::Direction3D direction = convertAnglesToForwardDirection(playerCameraView.angles);
 		const phys::Distance distance = camera.distance + settings.interaction.range;
 
-		if (registry.hasComponent<VehicleOccupant>(entityID)) {
+		if (entities.hasComponent<VehicleOccupant>(entityID)) {
 			interaction.targetEntityID = {};
 
 			if (input.justPressed(PlayerAction::INTERACT)) {
-				exitVehicle(registry, entityID);
+				exitVehicle(entities, entityID);
 			}
 		} else {
 			const auto predicate = [&](phys::EntityID otherObjectID) -> bool {
@@ -426,7 +426,7 @@ void handlePlayerInteractions(phys::EntityRegistry3D& registry, const PlayerSett
 			phys::Position3D closestPoint{};
 			if (const Optional<phys::Broadphase3D::RaycastResult> raycastResult =
 					broadphase.raycastClosestHit(phys::Ray3D{.origin = playerCameraView.position, .direction = direction, .maxDistance = distance + settings.interaction.radius},
-						PLAYER_INTERACTION_COLLISION_FILTER, registry, phys::CollisionFilterTest::DETECTION, predicate)) {
+						PLAYER_INTERACTION_COLLISION_FILTER, entities, phys::CollisionFilterTest::DETECTION, predicate)) {
 				interaction.targetEntityID = raycastResult->objectID;
 				closestPoint = playerCameraView.position + direction * raycastResult->distance;
 			} else {
@@ -436,11 +436,11 @@ void handlePlayerInteractions(phys::EntityRegistry3D& registry, const PlayerSett
 				const phys::Position3D shapePosition = playerCameraView.position + direction * shape.halfLength;
 				const phys::Orientation3D shapeOrientation = phys::Orientation3D::lookAt(direction, phys::Y_AXIS_3D) * phys::Orientation3D::pitch(90_degrees);
 				broadphase.collide(
-					shape, PLAYER_INTERACTION_COLLISION_FILTER, translateRotate(shapePosition, shapeOrientation), registry, simulationOptions.collisionAlgorithmOptions,
+					shape, PLAYER_INTERACTION_COLLISION_FILTER, translateRotate(shapePosition, shapeOrientation), entities, simulationOptions.collisionAlgorithmOptions,
 					phys::CollisionFilterTest::DETECTION,
 					[&](const phys::Broadphase3D::CollisionResult& collision) -> bool {
 						for (const phys::ContactPoint3D& point : collision.manifold.points) {
-							const phys::Position3D shapePoint = registry.getComponent<phys::Position3D>(collision.objectID) + point.offsets.second;
+							const phys::Position3D shapePoint = entities.getComponent<phys::Position3D>(collision.objectID) + point.offsets.second;
 							const phys::SquaredDistance squaredDistance = distance2(playerCameraView.position, shapePoint);
 							if (!interaction.targetEntityID || squaredDistance < closestSquaredDistance) {
 								interaction.targetEntityID = collision.objectID;
@@ -457,7 +457,7 @@ void handlePlayerInteractions(phys::EntityRegistry3D& registry, const PlayerSett
 				if (distance2(position, closestPoint) > length2(settings.interaction.range)) {
 					interaction.targetEntityID = {};
 				} else if (const Optional<phys::Ray3D> ray = phys::Ray3D::between(position, closestPoint)) {
-					if (broadphase.raycastAnyHit(*ray, PLAYER_CAMERA_COLLISION_FILTER, registry, phys::CollisionFilterTest::RESPONSE,
+					if (broadphase.raycastAnyHit(*ray, PLAYER_CAMERA_COLLISION_FILTER, entities, phys::CollisionFilterTest::RESPONSE,
 							[&](phys::EntityID otherObjectID) -> bool { return otherObjectID != entityID && otherObjectID != interaction.targetEntityID; })) {
 						interaction.targetEntityID = {};
 					}
@@ -465,8 +465,8 @@ void handlePlayerInteractions(phys::EntityRegistry3D& registry, const PlayerSett
 			}
 
 			if (input.justPressed(PlayerAction::INTERACT)) {
-				if (registry.hasComponent<VehicleTag>(interaction.targetEntityID)) {
-					enterVehicle(registry, entityID, interaction.targetEntityID);
+				if (entities.hasComponent<VehicleTag>(interaction.targetEntityID)) {
+					enterVehicle(entities, entityID, interaction.targetEntityID);
 				}
 			}
 		}
@@ -916,22 +916,22 @@ struct PlayerSystem final : System {
 		const WorldView& worldView = simulation.resources.getResource<WorldView>();
 		const app::FrameInfo& frameInfo = simulation.resources.getResource<app::FrameInfo>();
 
-		const PlayerInteraction& interaction = simulation.registry.getComponent<PlayerInteraction>(worldView.playerEntityID);
-		const PlayerInput& input = simulation.registry.getComponent<PlayerInput>(worldView.playerEntityID);
+		const PlayerInteraction& interaction = simulation.entities.getComponent<PlayerInteraction>(worldView.playerEntityID);
+		const PlayerInput& input = simulation.entities.getComponent<PlayerInput>(worldView.playerEntityID);
 
 		const Offset2D screenCenter = graphics.viewport.region.offset + graphics.viewport.region.size / 2;
 
 		const Span<const evt::Input> interactionInputs = input.getBoundInputs(PlayerAction::INTERACT);
 		if (!interactionInputs.empty()) {
-			if (simulation.registry.hasComponent<VehicleOccupant>(worldView.playerEntityID)) {
+			if (simulation.entities.hasComponent<VehicleOccupant>(worldView.playerEntityID)) {
 				graphics.put2DText({screenCenter.x, 6}, Color::WHITE, formatString("[{}] Exit vehicle", evt::getInputString(interactionInputs.front())), 2.0f,
 					gfx::TextAlign::CENTER_HORIZONTALLY);
 			} else {
-				const phys::Position3D* const interactionTargetPosition = simulation.registry.findComponent<phys::Position3D>(interaction.targetEntityID);
-				const ObjectPreviousPosition* const interactionTargetPreviousPosition = simulation.registry.findComponent<ObjectPreviousPosition>(interaction.targetEntityID);
+				const phys::Position3D* const interactionTargetPosition = simulation.entities.findComponent<phys::Position3D>(interaction.targetEntityID);
+				const ObjectPreviousPosition* const interactionTargetPreviousPosition = simulation.entities.findComponent<ObjectPreviousPosition>(interaction.targetEntityID);
 				if (interactionTargetPosition && interactionTargetPreviousPosition) {
 					const phys::Position3D interactionTargetDisplayPosition = mix(*interactionTargetPreviousPosition, *interactionTargetPosition, frameInfo.tickInterpolationAlpha);
-					if (simulation.registry.hasComponent<VehicleTag>(interaction.targetEntityID)) {
+					if (simulation.entities.hasComponent<VehicleTag>(interaction.targetEntityID)) {
 						const phys::Position3D textPosition = interactionTargetDisplayPosition + phys::Length3D{0, 1.5_meters, 0};
 						const phys::Orientation3D textOrientation = convert3x3MatrixToQuaternion(transpose(mat3{graphics.camera3D.getViewMatrix()}));
 						graphics.put3DText(textPosition, textOrientation, 0.02f, Color::WHITE, formatString("[{}] Enter vehicle", evt::getInputString(interactionInputs.front())),
@@ -941,7 +941,7 @@ struct PlayerSystem final : System {
 			}
 		}
 
-		if (const PlayerInventory* const inventory = simulation.registry.findComponent<PlayerInventory>(worldView.playerEntityID)) {
+		if (const PlayerInventory* const inventory = simulation.entities.findComponent<PlayerInventory>(worldView.playerEntityID)) {
 			const PlayerSettings& settings = simulation.resources.getResource<PlayerSettings>();
 			const float scale = 2.0f + 0.5f * sin(inventory->collectAnimationCooldown * (phys::PI / settings.animation.collectibleCollectionDuration));
 			graphics.put2DText({6, 6}, Color::GREEN_YELLOW, formatString("Carrot Cakes: {}", inventory->collectibles), scale);
@@ -1028,18 +1028,18 @@ void createPlayer(phys::EntityBuilder3D& entity, phys::ResourceRegistry3D& resou
 	entity.addComponent<PlayerInventory>();
 }
 
-PlayerCameraView getPlayerCameraView(const phys::EntityRegistry3D& registry, phys::EntityID entityID, float tickInterpolationAlpha) {
-	const VehicleOccupant* const vehicleOccupant = registry.findComponent<VehicleOccupant>(entityID);
-	const ObjectPreviousPosition* const vehicleOldPosition = (vehicleOccupant) ? registry.findComponent<ObjectPreviousPosition>(vehicleOccupant->vehicleEntityID) : nullptr;
-	const phys::Position3D* const vehicleNewPosition = (vehicleOccupant) ? registry.findComponent<phys::Position3D>(vehicleOccupant->vehicleEntityID) : nullptr;
+PlayerCameraView getPlayerCameraView(const phys::EntityRegistry3D& entities, phys::EntityID entityID, float tickInterpolationAlpha) {
+	const VehicleOccupant* const vehicleOccupant = entities.findComponent<VehicleOccupant>(entityID);
+	const ObjectPreviousPosition* const vehicleOldPosition = (vehicleOccupant) ? entities.findComponent<ObjectPreviousPosition>(vehicleOccupant->vehicleEntityID) : nullptr;
+	const phys::Position3D* const vehicleNewPosition = (vehicleOccupant) ? entities.findComponent<phys::Position3D>(vehicleOccupant->vehicleEntityID) : nullptr;
 
-	const PlayerCamera& camera = registry.getComponent<PlayerCamera>(entityID);
+	const PlayerCamera& camera = entities.getComponent<PlayerCamera>(entityID);
 	const phys::PitchYaw angles = mix(camera.previousAngles, camera.angles, tickInterpolationAlpha);
 	const phys::Distance distance = mix(camera.previousDistance, camera.distance, tickInterpolationAlpha);
 	const phys::Position1D verticalTargetPosition = mix(camera.previousVerticalTargetPosition, camera.verticalTargetPosition, tickInterpolationAlpha);
 	const phys::Position2D horizontalTargetPosition = mix(                             //
-		registry.getComponent<ObjectPreviousPosition>(entityID).get(phys::X, phys::Z), //
-		registry.getComponent<phys::Position3D>(entityID).get(phys::X, phys::Z),       //
+		entities.getComponent<ObjectPreviousPosition>(entityID).get(phys::X, phys::Z), //
+		entities.getComponent<phys::Position3D>(entityID).get(phys::X, phys::Z),       //
 		tickInterpolationAlpha);
 	const phys::Position3D targetPosition =
 		(vehicleOldPosition && vehicleNewPosition)
@@ -1047,16 +1047,16 @@ PlayerCameraView getPlayerCameraView(const phys::EntityRegistry3D& registry, phy
 	        : phys::Position3D{horizontalTargetPosition.getX(), verticalTargetPosition, horizontalTargetPosition.getY()};
 	const phys::Position3D position = targetPosition - convertAnglesToForwardDirection(angles) * distance;
 	const phys::LinearVelocity3D linearVelocity = mix(                 //
-		registry.getComponent<ObjectPreviousLinearVelocity>(entityID), //
-		registry.getComponent<phys::LinearVelocity3D>(entityID),       //
+		entities.getComponent<ObjectPreviousLinearVelocity>(entityID), //
+		entities.getComponent<phys::LinearVelocity3D>(entityID),       //
 		tickInterpolationAlpha);
 	return {.position = position, .angles = angles, .linearVelocity = linearVelocity};
 }
 
-void handlePlayerEvent(phys::EntityRegistry3D& registry, const evt::Event& event, bool hasControl) {
+void handlePlayerEvent(phys::EntityRegistry3D& entities, const evt::Event& event, bool hasControl) {
 	GREM_PROFILE_FUNCTION();
 
-	const exec::Entities<PlayerInput> playerEntities = registry;
+	const exec::Entities<PlayerInput> playerEntities = entities;
 	match(event)(
 		[&](const evt::ControllerRemovedEvent& controllerRemoved) -> void {
 			for (auto&& [entityID, input] : playerEntities) {
@@ -1094,18 +1094,18 @@ void handlePlayerEvent(phys::EntityRegistry3D& registry, const evt::Event& event
 		});
 }
 
-void teleportPlayer(phys::EntityRegistry3D& registry, const phys::ResourceRegistry3D& resources, phys::EntityID entityID, phys::Position3D newPosition, phys::PitchYaw newAngles,
+void teleportPlayer(phys::EntityRegistry3D& entities, const phys::ResourceRegistry3D& resources, phys::EntityID entityID, phys::Position3D newPosition, phys::PitchYaw newAngles,
 	phys::LinearVelocity3D newLinearVelocity) {
-	exitVehicle(registry, entityID);
+	exitVehicle(entities, entityID);
 	const PlayerSettings& settings = resources.getResource<PlayerSettings>();
 	const phys::Orientation3D orientation = phys::Orientation3D::yaw(newAngles.getY());
-	registry.getComponent<phys::Position3D>(entityID) = newPosition;
-	registry.getComponent<ObjectPreviousPosition>(entityID) = {newPosition};
-	registry.getComponent<phys::Orientation3D>(entityID) = orientation;
-	registry.getComponent<ObjectPreviousOrientation>(entityID) = {orientation};
-	registry.getComponent<phys::LinearVelocity3D>(entityID) = newLinearVelocity;
-	registry.getComponent<ObjectPreviousLinearVelocity>(entityID) = {newLinearVelocity};
-	PlayerCamera& camera = registry.getComponent<PlayerCamera>(entityID);
+	entities.getComponent<phys::Position3D>(entityID) = newPosition;
+	entities.getComponent<ObjectPreviousPosition>(entityID) = {newPosition};
+	entities.getComponent<phys::Orientation3D>(entityID) = orientation;
+	entities.getComponent<ObjectPreviousOrientation>(entityID) = {orientation};
+	entities.getComponent<phys::LinearVelocity3D>(entityID) = newLinearVelocity;
+	entities.getComponent<ObjectPreviousLinearVelocity>(entityID) = {newLinearVelocity};
+	PlayerCamera& camera = entities.getComponent<PlayerCamera>(entityID);
 	camera.verticalTargetPosition = newPosition.getY();
 	camera.previousVerticalTargetPosition = camera.verticalTargetPosition;
 	camera.distance = settings.camera.targetDistanceAtZeroSpeed;
@@ -1116,15 +1116,15 @@ void teleportPlayer(phys::EntityRegistry3D& registry, const phys::ResourceRegist
 	camera.horizontalDirectionScale = camera.horizontalDirection * length(camera.horizontalDirectionScale);
 }
 
-void givePlayerCollectible(phys::EntityRegistry3D& registry, const phys::ResourceRegistry3D& resources, phys::EntityID entityID) {
+void givePlayerCollectible(phys::EntityRegistry3D& entities, const phys::ResourceRegistry3D& resources, phys::EntityID entityID) {
 	const PlayerSettings& settings = resources.getResource<PlayerSettings>();
-	PlayerInventory& inventory = registry.getComponent<PlayerInventory>(entityID);
+	PlayerInventory& inventory = entities.getComponent<PlayerInventory>(entityID);
 	++inventory.collectibles;
 	inventory.collectAnimationCooldown = settings.animation.collectibleCollectionDuration;
 }
 
-void resetAllPlayerCollectibles(phys::EntityRegistry3D& registry) {
-	for (auto&& [entityID, inventory] : registry.getEntities<PlayerInventory>()) {
+void resetAllPlayerCollectibles(phys::EntityRegistry3D& entities) {
+	for (auto&& [entityID, inventory] : entities.getEntities<PlayerInventory>()) {
 		inventory.collectibles = 0;
 	}
 }

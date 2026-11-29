@@ -26,7 +26,7 @@
 #include "game_functions.hpp"
 
 struct WorldView {
-	const EntityRegistry& subtickRegistry;
+	const EntityRegistry& subtickEntities;
 	const ResourceRegistry& subtickResources;
 	Optional<SnapshotInterpolationView> receivedInterpolation;
 	Optional<SnapshotInterpolationView> predictionInterpolation;
@@ -96,8 +96,8 @@ struct WorldView {
 
 	[[nodiscard]] Optional<InterpolatedEntityView> findEntity(EntityID::Flags entityFlags, SynchronizedEntityID synchronizedEntityID) const {
 		if ((entityFlags & ENTITY_DISPLAY_SUBTICK_PREDICTED) != 0) {
-			if (const EntityID entityID = subtickResources.getResource<SynchronizedEntityMap>().findEntity(subtickRegistry, synchronizedEntityID)) {
-				const SnapshotView subtickSnapshot{.registry = subtickRegistry, .resources = subtickResources};
+			if (const EntityID entityID = subtickResources.getResource<SynchronizedEntityMap>().findEntity(subtickEntities, synchronizedEntityID)) {
+				const SnapshotView subtickSnapshot{.entities = subtickEntities, .resources = subtickResources};
 				return InterpolatedEntityView{.snapshotA = subtickSnapshot, .snapshotB = subtickSnapshot, .interpolationAlpha = 0.0f, .entityIDs{entityID, entityID}};
 			}
 			return {};
@@ -116,8 +116,8 @@ struct WorldView {
 
 	[[nodiscard]] Optional<InterpolatedEntityView> findEntity(EntityID::Flags entityFlags, SynchronizedEntityID synchronizedEntityID, EntityType entityType) const {
 		if ((entityFlags & ENTITY_DISPLAY_SUBTICK_PREDICTED) != 0) {
-			if (const EntityID entityID = subtickResources.getResource<SynchronizedEntityMap>().findEntity(subtickRegistry, synchronizedEntityID, entityType)) {
-				const SnapshotView subtickSnapshot{.registry = subtickRegistry, .resources = subtickResources};
+			if (const EntityID entityID = subtickResources.getResource<SynchronizedEntityMap>().findEntity(subtickEntities, synchronizedEntityID, entityType)) {
+				const SnapshotView subtickSnapshot{.entities = subtickEntities, .resources = subtickResources};
 				return InterpolatedEntityView{.snapshotA = subtickSnapshot, .snapshotB = subtickSnapshot, .interpolationAlpha = 0.0f, .entityIDs{entityID, entityID}};
 			}
 			return {};
@@ -141,12 +141,12 @@ struct WorldView {
 
 	template <typename... ComponentsAndExclusions>
 	void forEachEntitySeparatedByRegistryWithComponents(auto subtickCallback, auto predictionInterpolationCallback, auto receivedInterpolationCallback) const {
-		for (const auto& entityReference : subtickRegistry.getEntities<const SynchronizedEntityID, const EntityType, ComponentsAndExclusions...>()) {
+		for (const auto& entityReference : subtickEntities.getEntities<const SynchronizedEntityID, const EntityType, ComponentsAndExclusions...>()) {
 			const EntityID entityID = get<0>(entityReference);
 			if ((entityID.getFlags() & ENTITY_DISPLAY_SUBTICK_PREDICTED) != 0) {
 				const SynchronizedEntityID synchronizedEntityID = get<1>(entityReference);
 				const EntityType entityType = get<2>(entityReference);
-				const SnapshotView subtickSnapshot{.registry = subtickRegistry, .resources = subtickResources};
+				const SnapshotView subtickSnapshot{.entities = subtickEntities, .resources = subtickResources};
 				const InterpolatedEntityView entity{.snapshotA = subtickSnapshot, .snapshotB = subtickSnapshot, .interpolationAlpha = 0.0f, .entityIDs{entityID, entityID}};
 				subtickCallback(synchronizedEntityID, entityType, entity);
 			}
@@ -154,14 +154,14 @@ struct WorldView {
 		if (predictionInterpolation) {
 			const SynchronizedEntityMap& predictionSynchronizedEntityMapA = predictionInterpolation->snapshotA.resources.getResource<SynchronizedEntityMap>();
 			for (const auto& entityReferenceB :
-				predictionInterpolation->snapshotB.registry.getEntities<const SynchronizedEntityID, const EntityType, ComponentsAndExclusions...>()) {
+				predictionInterpolation->snapshotB.entities.getEntities<const SynchronizedEntityID, const EntityType, ComponentsAndExclusions...>()) {
 				const EntityID entityIDB = get<0>(entityReferenceB);
 				if ((entityIDB.getFlags() & (ENTITY_DISPLAY_SUBTICK_PREDICTED | ENTITY_DISPLAY_PREDICTED)) == ENTITY_DISPLAY_PREDICTED) {
 					const SynchronizedEntityID synchronizedEntityID = get<1>(entityReferenceB);
 					const EntityType entityType = get<2>(entityReferenceB);
 					const auto itA = predictionSynchronizedEntityMapA.synchronizedEntityMappings.find(synchronizedEntityID);
 					const InterpolatedEntityView entity =
-						(itA != predictionSynchronizedEntityMapA.synchronizedEntityMappings.end() && itA->second.type == entityType && predictionInterpolation->snapshotA.registry.containsEntity(itA->second.id)) ?
+						(itA != predictionSynchronizedEntityMapA.synchronizedEntityMappings.end() && itA->second.type == entityType && predictionInterpolation->snapshotA.entities.containsEntity(itA->second.id)) ?
 						InterpolatedEntityView{
 							.snapshotA = predictionInterpolation->snapshotA,
 							.snapshotB = predictionInterpolation->snapshotB,
@@ -179,14 +179,14 @@ struct WorldView {
 		}
 		if (receivedInterpolation) {
 			const SynchronizedEntityMap& receivedSynchronizedEntityMapA = receivedInterpolation->snapshotA.resources.getResource<SynchronizedEntityMap>();
-			for (const auto& entityReferenceB : receivedInterpolation->snapshotB.registry.getEntities<const SynchronizedEntityID, const EntityType, ComponentsAndExclusions...>()) {
+			for (const auto& entityReferenceB : receivedInterpolation->snapshotB.entities.getEntities<const SynchronizedEntityID, const EntityType, ComponentsAndExclusions...>()) {
 				const EntityID entityIDB = get<0>(entityReferenceB);
 				if ((entityIDB.getFlags() & (ENTITY_DISPLAY_SUBTICK_PREDICTED | ENTITY_DISPLAY_PREDICTED)) == 0) {
 					const SynchronizedEntityID synchronizedEntityID = get<1>(entityReferenceB);
 					const EntityType entityType = get<2>(entityReferenceB);
 					const auto itA = receivedSynchronizedEntityMapA.synchronizedEntityMappings.find(synchronizedEntityID);
 					const InterpolatedEntityView entity =
-						(itA != receivedSynchronizedEntityMapA.synchronizedEntityMappings.end() && itA->second.type == entityType && receivedInterpolation->snapshotA.registry.containsEntity(itA->second.id)) ?
+						(itA != receivedSynchronizedEntityMapA.synchronizedEntityMappings.end() && itA->second.type == entityType && receivedInterpolation->snapshotA.entities.containsEntity(itA->second.id)) ?
 						InterpolatedEntityView{
 							.snapshotA = receivedInterpolation->snapshotA,
 							.snapshotB = receivedInterpolation->snapshotB,
@@ -256,17 +256,17 @@ struct WorldView {
 		if (holderPlayerID && *holderPlayerID == playerID && entity.hasComponent<SynchronizedEntityID>() && entity.hasComponent<EntityType>()) {
 			const SynchronizedEntityID synchronizedEntityID = entity.getNewComponent<SynchronizedEntityID>();
 			const EntityType entityType = entity.getNewComponent<EntityType>();
-			const EntityID subtickEntityID = subtickResources.getResource<SynchronizedEntityMap>().findEntity(subtickRegistry, synchronizedEntityID, entityType);
-			const EntityID subtickHolderEntityID = subtickResources.getResource<SynchronizedEntityMap>().findEntity(subtickRegistry, holderSynchronizedEntityID);
-			const WeaponState* const weaponState = subtickRegistry.findComponent<WeaponState>(subtickEntityID);
-			const Aim* const holderAim = subtickRegistry.findComponent<Aim>(subtickHolderEntityID);
+			const EntityID subtickEntityID = subtickResources.getResource<SynchronizedEntityMap>().findEntity(subtickEntities, synchronizedEntityID, entityType);
+			const EntityID subtickHolderEntityID = subtickResources.getResource<SynchronizedEntityMap>().findEntity(subtickEntities, holderSynchronizedEntityID);
+			const WeaponState* const weaponState = subtickEntities.findComponent<WeaponState>(subtickEntityID);
+			const Aim* const holderAim = subtickEntities.findComponent<Aim>(subtickHolderEntityID);
 			if (weaponState && holderAim) {
 				const phys::PitchYawRotations aimDeviation = weaponState->recoilInducedAimDeviation + weaponState->rotationInducedAimDeviation;
 				const phys::Coefficient smoothingInterpolationAlpha = weaponState->smoothingInterpolationTime / tickInterval;
 				const phys::LinearVelocity3D interpolatedSmoothedVelocity = mix(weaponState->previousSmoothedVelocity, weaponState->smoothedVelocity, smoothingInterpolationAlpha);
 				const phys::PitchYawRates interpolatedSmoothedAimAngularRates =
 					mix(weaponState->previousSmoothedAimAngularRates, weaponState->smoothedAimAngularRates, smoothingInterpolationAlpha);
-				const LocalPlayerPerspective* const holderLocalPlayerPerspective = subtickRegistry.findComponent<LocalPlayerPerspective>(subtickHolderEntityID);
+				const LocalPlayerPerspective* const holderLocalPlayerPerspective = subtickEntities.findComponent<LocalPlayerPerspective>(subtickHolderEntityID);
 				const phys::PitchYaw displayAimAngles = (holderLocalPlayerPerspective && !subtick) ? holderLocalPlayerPerspective->aimAngles : holderAim->angles;
 				const phys::Time timeSinceFire = getTimeBetween(weaponState->lastFiredTimestamp, displayTimestamp, tickInterval);
 				const phys::PitchYawRates recoilAngularRates = calculateRecoilAngularRates(timeSinceFire, weaponState->recoilStrengthOfLatestShot, weaponDescription);
@@ -309,7 +309,7 @@ struct WorldView {
 			return {};
 		}
 
-		if (entity.hasComponent<ParticleType>() && &entity.snapshotA.registry == &entity.snapshotB.registry && &entity.snapshotA.registry != &subtickRegistry) {
+		if (entity.hasComponent<ParticleType>() && &entity.snapshotA.entities == &entity.snapshotB.entities && &entity.snapshotA.entities != &subtickEntities) {
 			return {};
 		}
 
@@ -336,12 +336,12 @@ struct WorldView {
 		phys::Position3D subtickAimPosition{};
 		phys::LinearVelocity3D subtickLinearVelocity{};
 		subtickResources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> bool {
-			const phys::Position3D* const position = subtickRegistry.findComponent<phys::Position3D>(entityID);
-			const Aim* const aim = subtickRegistry.findComponent<Aim>(entityID);
+			const phys::Position3D* const position = subtickEntities.findComponent<phys::Position3D>(entityID);
+			const Aim* const aim = subtickEntities.findComponent<Aim>(entityID);
 			if (position && aim) {
 				subtickPosition = *position;
 				subtickAimPosition = *position + aim->offset + aim->decayingVisualOffset;
-				subtickLinearVelocity = subtickRegistry.getComponentOr<phys::LinearVelocity3D>(entityID, phys::LinearVelocity3D{});
+				subtickLinearVelocity = subtickEntities.getComponentOr<phys::LinearVelocity3D>(entityID, phys::LinearVelocity3D{});
 				return true;
 			}
 			return false;
@@ -362,11 +362,11 @@ struct WorldView {
 		phys::Length3D aimOffsetA{};
 		phys::Length3D decayingVisualAimOffsetA{};
 		predictionInterpolation->snapshotA.resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityIDA) -> bool {
-			const phys::Position3D* const position = predictionInterpolation->snapshotA.registry.findComponent<phys::Position3D>(entityIDA);
-			const Aim* const aim = predictionInterpolation->snapshotA.registry.findComponent<Aim>(entityIDA);
+			const phys::Position3D* const position = predictionInterpolation->snapshotA.entities.findComponent<phys::Position3D>(entityIDA);
+			const Aim* const aim = predictionInterpolation->snapshotA.entities.findComponent<Aim>(entityIDA);
 			if (position && aim) {
 				positionA = *position;
-				linearVelocityA = predictionInterpolation->snapshotA.registry.getComponentOr<phys::LinearVelocity3D>(entityIDA, phys::LinearVelocity3D{});
+				linearVelocityA = predictionInterpolation->snapshotA.entities.getComponentOr<phys::LinearVelocity3D>(entityIDA, phys::LinearVelocity3D{});
 				aimOffsetA = aim->offset;
 				decayingVisualAimOffsetA = aim->decayingVisualOffset;
 				return true;
@@ -379,11 +379,11 @@ struct WorldView {
 		phys::Length3D aimOffsetB{};
 		phys::Length3D decayingVisualAimOffsetB{};
 		predictionInterpolation->snapshotB.resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityIDB) -> bool {
-			const phys::Position3D* const position = predictionInterpolation->snapshotB.registry.findComponent<phys::Position3D>(entityIDB);
-			const Aim* const aim = predictionInterpolation->snapshotB.registry.findComponent<Aim>(entityIDB);
+			const phys::Position3D* const position = predictionInterpolation->snapshotB.entities.findComponent<phys::Position3D>(entityIDB);
+			const Aim* const aim = predictionInterpolation->snapshotB.entities.findComponent<Aim>(entityIDB);
 			if (position && aim) {
 				positionB = *position;
-				linearVelocityB = predictionInterpolation->snapshotB.registry.getComponentOr<phys::LinearVelocity3D>(entityIDB, phys::LinearVelocity3D{});
+				linearVelocityB = predictionInterpolation->snapshotB.entities.getComponentOr<phys::LinearVelocity3D>(entityIDB, phys::LinearVelocity3D{});
 				aimOffsetB = aim->offset;
 				decayingVisualAimOffsetB = aim->decayingVisualOffset;
 				return true;
@@ -497,9 +497,9 @@ struct CurrentPlayer {
 	Timestamp subtickEndTimestamp;
 	Duration tickInterval;
 
-	[[nodiscard]] WorldView getWorldView(const EntityRegistry& registry, const ResourceRegistry& resources, StridedSpan<const Frustum<phys::Scalar>> frustums) const {
+	[[nodiscard]] WorldView getWorldView(const EntityRegistry& entities, const ResourceRegistry& resources, StridedSpan<const Frustum<phys::Scalar>> frustums) const {
 		return {
-			.subtickRegistry = registry,
+			.subtickEntities = entities,
 			.subtickResources = resources,
 			.receivedInterpolation = receivedSnapshots.getInterpolationView(subtickBeginTimestamp, tickInterval),
 			.predictionInterpolation = predictionSnapshots.getInterpolationView(subtickBeginTimestamp, tickInterval),
@@ -512,14 +512,14 @@ struct CurrentPlayer {
 		};
 	}
 
-	[[nodiscard]] WorldView getWorldViewAtTimestamp(const EntityRegistry& registry, const ResourceRegistry& resources, StridedSpan<const Frustum<phys::Scalar>> frustums,
+	[[nodiscard]] WorldView getWorldViewAtTimestamp(const EntityRegistry& entities, const ResourceRegistry& resources, StridedSpan<const Frustum<phys::Scalar>> frustums,
 		Timestamp timestamp) const {
 		const Duration receivedInterpolationTimeDifference = getTimeBetween(receivedInterpolationTimestamp, subtickBeginTimestamp, tickInterval);
 		const Duration predictionInterpolationTimeDifference = getTimeBetween(predictionInterpolationTimestamp, subtickBeginTimestamp, tickInterval);
 		const Timestamp adjustedReceivedInterpolationTimestamp = timestamp.withTimeAdded(-receivedInterpolationTimeDifference, tickInterval);
 		const Timestamp adjustedPredictionInterpolationTimestamp = timestamp.withTimeAdded(-predictionInterpolationTimeDifference, tickInterval);
 		return {
-			.subtickRegistry = registry,
+			.subtickEntities = entities,
 			.subtickResources = resources,
 			.receivedInterpolation = receivedSnapshots.getInterpolationView(adjustedReceivedInterpolationTimestamp, tickInterval),
 			.predictionInterpolation = predictionSnapshots.getInterpolationView(adjustedPredictionInterpolationTimestamp, tickInterval),

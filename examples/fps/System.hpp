@@ -78,19 +78,19 @@ public:
 		(void)parallelism;
 	}
 
-	virtual void emitEvent(Audio& audio, Graphics& graphics, EntityRegistry& registry, ResourceRegistry& resources, TickIndex tickIndex, const Event& event) {
+	virtual void emitEvent(Audio& audio, Graphics& graphics, EntityRegistry& entities, ResourceRegistry& resources, TickIndex tickIndex, const Event& event) {
 		(void)audio;
 		(void)graphics;
-		(void)registry;
+		(void)entities;
 		(void)resources;
 		(void)tickIndex;
 		(void)event;
 	}
 
-	virtual void cancelEvent(Audio& audio, Graphics& graphics, EntityRegistry& registry, ResourceRegistry& resources, TickIndex tickIndex, const Event& event) noexcept {
+	virtual void cancelEvent(Audio& audio, Graphics& graphics, EntityRegistry& entities, ResourceRegistry& resources, TickIndex tickIndex, const Event& event) noexcept {
 		(void)audio;
 		(void)graphics;
-		(void)registry;
+		(void)entities;
 		(void)resources;
 		(void)tickIndex;
 		(void)event;

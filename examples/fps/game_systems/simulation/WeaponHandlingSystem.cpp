@@ -30,25 +30,25 @@ public:
 	}
 
 private:
-	static void updateCurrentPlayerWeaponHandling(EntityRegistry& registry, ResourceRegistry& resources, CurrentPlayer& currentPlayer, Events& events, const Schema& schema,
+	static void updateCurrentPlayerWeaponHandling(EntityRegistry& entities, ResourceRegistry& resources, CurrentPlayer& currentPlayer, Events& events, const Schema& schema,
 		const SynchronizedEntityMap& synchronizedEntityMap, const PlayerEntityMap& playerEntityMap) {
 		playerEntityMap.forEachPlayerEntity(currentPlayer.playerID, currentPlayer.localPlayerID, [&](EntityID entityID) -> void {
-			const SynchronizedEntityID* const synchronizedPlayerEntityID = registry.findComponent<SynchronizedEntityID>(entityID);
-			Aim* const playerAim = registry.findComponent<Aim>(entityID);
-			const Inventory* const playerInventory = registry.findComponent<Inventory>(entityID);
+			const SynchronizedEntityID* const synchronizedPlayerEntityID = entities.findComponent<SynchronizedEntityID>(entityID);
+			Aim* const playerAim = entities.findComponent<Aim>(entityID);
+			const Inventory* const playerInventory = entities.findComponent<Inventory>(entityID);
 			if (!synchronizedPlayerEntityID || !playerAim || !playerInventory) {
 				return;
 			}
 
 			const SynchronizedEntityID synchronizedWeaponEntityID = playerInventory->equippedWeapon;
-			const EntityID weaponEntityID = synchronizedEntityMap.findEntity(registry, synchronizedWeaponEntityID);
+			const EntityID weaponEntityID = synchronizedEntityMap.findEntity(entities, synchronizedWeaponEntityID);
 			if (!weaponEntityID) {
 				return;
 			}
 
-			WeaponIntermediateState* const weaponIntermediateState = registry.findComponent<WeaponIntermediateState>(weaponEntityID);
-			WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID);
-			const WeaponType* const weaponType = registry.findComponent<WeaponType>(weaponEntityID);
+			WeaponIntermediateState* const weaponIntermediateState = entities.findComponent<WeaponIntermediateState>(weaponEntityID);
+			WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID);
+			const WeaponType* const weaponType = entities.findComponent<WeaponType>(weaponEntityID);
 			if (!weaponIntermediateState || !weaponState || !weaponType) {
 				return;
 			}
@@ -165,10 +165,10 @@ private:
 						events.push_back(EntityParentedSoundPlayedEvent{.soundType = weaponDescription.fireSoundType, .emitter = *synchronizedPlayerEntityID});
 					}
 					if (weaponDescription.caseEjectionParticleType != ParticleType{}) {
-						const WorldView worldView = currentPlayer.getWorldView(registry, resources, {});
+						const WorldView worldView = currentPlayer.getWorldView(entities, resources, {});
 						if (const Optional<InterpolatedEntityView> weaponEntity = worldView.findEntity(EntityID::Flags{ENTITY_DISPLAY_PREDICTED}, synchronizedWeaponEntityID)) {
 							if (const Optional<WorldTransformation> weaponDisplayTransformation = worldView.getWeaponEntityDisplayTransformation(*weaponEntity, true)) {
-								spawnParticle(registry, resources, numberGenerator, weaponDescription.caseEjectionParticleType, EntityID::Flags{ENTITY_DISPLAY_PREDICTED},
+								spawnParticle(entities, resources, numberGenerator, weaponDescription.caseEjectionParticleType, EntityID::Flags{ENTITY_DISPLAY_PREDICTED},
 									(*weaponDisplayTransformation)(weaponDescription.proceduralAnimation.caseEjectionLocalOffset),
 									weaponDisplayTransformation->orientation * weaponDescription.proceduralAnimation.caseEjectionLocalOrientation, weaponState->smoothedVelocity,
 									entityID, currentPlayer.subtickBeginTimestamp.getTickIndex(), worldView.tickInterval);
@@ -196,9 +196,9 @@ private:
 		});
 	}
 
-	static void tickWeaponHandling(Entities<WeaponState, const WeaponType> entities, Entities<const Aim, const phys::LinearVelocity3D> holderEntities, const Schema& schema,
+	static void tickWeaponHandling(Entities<WeaponState, const WeaponType> weaponEntities, Entities<const Aim, const phys::LinearVelocity3D> holderEntities, const Schema& schema,
 		const SynchronizedEntityMap& synchronizedEntityMap, TickIndex tickIndex, Duration tickInterval) {
-		for (auto&& [entityID, weaponState, weaponType] : entities) {
+		for (auto&& [entityID, weaponState, weaponType] : weaponEntities) {
 			weaponState.smoothingInterpolationTime = {};
 
 			const EntityID holderEntityID = synchronizedEntityMap.findEntity(holderEntities, weaponState.holder);

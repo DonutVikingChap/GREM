@@ -26,30 +26,31 @@ public:
 	}
 
 private:
-	struct OutOfBoundsEntities {
-		ArrayList<EntityID> entities{};
-	};
+	struct OutOfBoundsEntities : ArrayList<EntityID> {};
 
-	static void destroyObjectsAndProjectilesOutsideMapBounds(EntityRegistry& registry, OutOfBoundsEntities& outOfBoundsEntities, const MapInfo& mapInfo) {
-		outOfBoundsEntities.entities.clear();
-		for (auto&& [entityID, position, destroyIfOutsideMapBoundsTag] : registry.getEntities<const phys::Position3D, const DestroyIfOutsideMapBoundsTag>()) {
+	static void destroyObjectsAndProjectilesOutsideMapBounds(EntityRegistry& entities, OutOfBoundsEntities& outOfBoundsEntities, const MapInfo& mapInfo) {
+		outOfBoundsEntities.clear();
+
+		for (auto&& [entityID, position, destroyIfOutsideMapBoundsTag] : entities.getEntities<const phys::Position3D, const DestroyIfOutsideMapBoundsTag>()) {
 			if (!mapInfo.bounds.contains(position)) {
-				outOfBoundsEntities.entities.push_back(entityID); // Defer destruction to avoid iterator invalidation.
+				outOfBoundsEntities.push_back(entityID); // Defer destruction to avoid iterator invalidation.
 			}
 		}
-		for (auto&& [entityID, projectileState, destroyIfOutsideMapBoundsTag] : registry.getEntities<const ProjectileState, const DestroyIfOutsideMapBoundsTag>()) {
+
+		for (auto&& [entityID, projectileState, destroyIfOutsideMapBoundsTag] : entities.getEntities<const ProjectileState, const DestroyIfOutsideMapBoundsTag>()) {
 			if (!mapInfo.bounds.contains(projectileState.position)) {
-				outOfBoundsEntities.entities.push_back(entityID); // Defer destruction to avoid iterator invalidation.
+				outOfBoundsEntities.push_back(entityID); // Defer destruction to avoid iterator invalidation.
 			}
 		}
-		for (const EntityID entityID : outOfBoundsEntities.entities) {
-			registry.destroyEntity(entityID);
+
+		for (const EntityID entityID : outOfBoundsEntities) {
+			entities.destroyEntity(entityID);
 		}
 	}
 
-	static void teleportObjectsOutsideMapBounds(Entities<phys::Position3D, phys::LinearVelocity3D, const TeleportIfPhysicsObjectOutsideMapBoundsTag> entities,
+	static void teleportObjectsOutsideMapBounds(Entities<phys::Position3D, phys::LinearVelocity3D, const TeleportIfPhysicsObjectOutsideMapBoundsTag> objectEntities,
 		const MapInfo& mapInfo) {
-		for (auto&& [entityID, position, linearVelocity, teleportIfOutsideMapBoundsTag] : entities) {
+		for (auto&& [entityID, position, linearVelocity, teleportIfOutsideMapBoundsTag] : objectEntities) {
 			if (!mapInfo.bounds.contains(position)) {
 				position = {};
 				linearVelocity = {};

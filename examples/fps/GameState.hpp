@@ -70,12 +70,12 @@ public:
 
 	FPS_SHARED_API void renderGraphics(Graphics& graphics, const WorldView& worldView, gfx::Texture* renderTargetOverride);
 
-	[[nodiscard]] EntityRegistry& getRegistry() noexcept {
-		return registry;
+	[[nodiscard]] EntityRegistry& getEntities() noexcept {
+		return entities;
 	}
 
-	[[nodiscard]] const EntityRegistry& getRegistry() const noexcept {
-		return registry;
+	[[nodiscard]] const EntityRegistry& getEntities() const noexcept {
+		return entities;
 	}
 
 	[[nodiscard]] ResourceRegistry& getResources() noexcept {
@@ -183,7 +183,7 @@ private:
 	const GameSystems& gameSystems;
 	exec::Executor& executor;
 	String name;
-	EntityRegistry registry{};
+	EntityRegistry entities{};
 	ResourceRegistry resources{};
 	ArrayList<SystemsLayerStackEntry> systemsLayerStack{};
 	StackIndex currentSystemsLayerStackOffset = 0;

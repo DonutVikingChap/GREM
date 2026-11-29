@@ -32,13 +32,13 @@
 #include "game_resources.hpp"
 
 void RotateAimCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	if (all(isfinite(aimRotations))) {
 		resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
 			if (all(isfinite(aimRotations))) {
-				if (Aim* const playerAim = registry.findComponent<Aim>(entityID)) {
+				if (Aim* const playerAim = entities.findComponent<Aim>(entityID)) {
 					playerAim->angles += aimRotations;
 				}
 			}
@@ -47,11 +47,11 @@ void RotateAimCommand::execute(GameState& gameState, PlayerID playerID, LocalPla
 }
 
 void StartJumpingCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (MovementState* const playerMovementState = registry.findComponent<MovementState>(entityID)) {
+		if (MovementState* const playerMovementState = entities.findComponent<MovementState>(entityID)) {
 			playerMovementState->flags &= ~MovementState::ALREADY_JUMPED;
 			playerMovementState->flags |= MovementState::JUMPING;
 		}
@@ -59,11 +59,11 @@ void StartJumpingCommand::execute(GameState& gameState, PlayerID playerID, Local
 }
 
 void StopJumpingCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (MovementState* const playerMovementState = registry.findComponent<MovementState>(entityID)) {
+		if (MovementState* const playerMovementState = entities.findComponent<MovementState>(entityID)) {
 			playerMovementState->flags &= ~MovementState::ALREADY_JUMPED;
 			playerMovementState->flags &= ~MovementState::JUMPING;
 		}
@@ -71,55 +71,55 @@ void StopJumpingCommand::execute(GameState& gameState, PlayerID playerID, LocalP
 }
 
 void StartCrouchingCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (MovementState* const playerMovementState = registry.findComponent<MovementState>(entityID)) {
+		if (MovementState* const playerMovementState = entities.findComponent<MovementState>(entityID)) {
 			playerMovementState->flags |= MovementState::CROUCHING;
 		}
 	});
 }
 
 void StopCrouchingCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (MovementState* const playerMovementState = registry.findComponent<MovementState>(entityID)) {
+		if (MovementState* const playerMovementState = entities.findComponent<MovementState>(entityID)) {
 			playerMovementState->flags &= ~MovementState::CROUCHING;
 		}
 	});
 }
 
 void StartSprintingCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (MovementState* const playerMovementState = registry.findComponent<MovementState>(entityID)) {
+		if (MovementState* const playerMovementState = entities.findComponent<MovementState>(entityID)) {
 			playerMovementState->flags |= MovementState::SPRINTING;
 		}
 	});
 }
 
 void StopSprintingCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (MovementState* const playerMovementState = registry.findComponent<MovementState>(entityID)) {
+		if (MovementState* const playerMovementState = entities.findComponent<MovementState>(entityID)) {
 			playerMovementState->flags &= ~MovementState::SPRINTING;
 		}
 	});
 }
 
 void ToggleFlyingCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (MovementState* const playerMovementState = registry.findComponent<MovementState>(entityID)) {
+		if (MovementState* const playerMovementState = entities.findComponent<MovementState>(entityID)) {
 			playerMovementState->flags ^= MovementState::FLYING;
 		}
 	});
@@ -132,25 +132,25 @@ void ToggleSimulationPausedCommand::execute(GameState& gameState, PlayerID, Loca
 }
 
 void SingleStepPausedSimulationCommand::execute(GameState& gameState, PlayerID, LocalPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	if (resources.getResource<SessionState>().flags.contains(SessionState::PAUSED)) {
 		Scheduler scheduler{};
 		phys::Simulation3D::scheduleStep(scheduler, resources.getResource<phys::SimulationOptions3D>());
 		const Schedule schedule = scheduler.buildSchedule("Single-step paused physics simulation");
-		exec::SequentialExecutor{}.executeSchedule(schedule, registry, resources);
+		exec::SequentialExecutor{}.executeSchedule(schedule, entities, resources);
 	}
 }
 
 void StartPrimaryFireCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (const Inventory* const playerInventory = registry.findComponent<Inventory>(entityID)) {
-			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(registry, playerInventory->equippedWeapon)) {
-				if (WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID)) {
+		if (const Inventory* const playerInventory = entities.findComponent<Inventory>(entityID)) {
+			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(entities, playerInventory->equippedWeapon)) {
+				if (WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID)) {
 					weaponState->flags &= ~WeaponState::TRIGGER_CLICKED;
 					weaponState->flags |= WeaponState::PULLING_TRIGGER;
 				}
@@ -160,13 +160,13 @@ void StartPrimaryFireCommand::execute(GameState& gameState, PlayerID playerID, L
 }
 
 void StopPrimaryFireCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (const Inventory* const playerInventory = registry.findComponent<Inventory>(entityID)) {
-			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(registry, playerInventory->equippedWeapon)) {
-				if (WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID)) {
+		if (const Inventory* const playerInventory = entities.findComponent<Inventory>(entityID)) {
+			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(entities, playerInventory->equippedWeapon)) {
+				if (WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID)) {
 					weaponState->flags &= ~WeaponState::TRIGGER_CLICKED;
 					weaponState->flags &= ~WeaponState::PULLING_TRIGGER;
 				}
@@ -176,13 +176,13 @@ void StopPrimaryFireCommand::execute(GameState& gameState, PlayerID playerID, Lo
 }
 
 void StartAimingDownSightsCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (const Inventory* const playerInventory = registry.findComponent<Inventory>(entityID)) {
-			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(registry, playerInventory->equippedWeapon)) {
-				if (WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID)) {
+		if (const Inventory* const playerInventory = entities.findComponent<Inventory>(entityID)) {
+			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(entities, playerInventory->equippedWeapon)) {
+				if (WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID)) {
 					weaponState->flags |= WeaponState::AIMING_DOWN_SIGHTS;
 				}
 			}
@@ -191,13 +191,13 @@ void StartAimingDownSightsCommand::execute(GameState& gameState, PlayerID player
 }
 
 void StopAimingDownSightsCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (const Inventory* const playerInventory = registry.findComponent<Inventory>(entityID)) {
-			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(registry, playerInventory->equippedWeapon)) {
-				if (WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID)) {
+		if (const Inventory* const playerInventory = entities.findComponent<Inventory>(entityID)) {
+			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(entities, playerInventory->equippedWeapon)) {
+				if (WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID)) {
 					weaponState->flags &= ~WeaponState::AIMING_DOWN_SIGHTS;
 				}
 			}
@@ -206,13 +206,13 @@ void StopAimingDownSightsCommand::execute(GameState& gameState, PlayerID playerI
 }
 
 void ReloadWeaponCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (const Inventory* const playerInventory = registry.findComponent<Inventory>(entityID)) {
-			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(registry, playerInventory->equippedWeapon)) {
-				if (WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID)) {
+		if (const Inventory* const playerInventory = entities.findComponent<Inventory>(entityID)) {
+			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(entities, playerInventory->equippedWeapon)) {
+				if (WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID)) {
 					weaponState->flags |= WeaponState::STARTING_RELOAD;
 				}
 			}
@@ -221,14 +221,14 @@ void ReloadWeaponCommand::execute(GameState& gameState, PlayerID playerID, Local
 }
 
 void ChangeFireModeLeftCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (const Inventory* const playerInventory = registry.findComponent<Inventory>(entityID)) {
-			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(registry, playerInventory->equippedWeapon)) {
-				WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID);
-				const WeaponType* const weaponType = registry.findComponent<WeaponType>(weaponEntityID);
+		if (const Inventory* const playerInventory = entities.findComponent<Inventory>(entityID)) {
+			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(entities, playerInventory->equippedWeapon)) {
+				WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID);
+				const WeaponType* const weaponType = entities.findComponent<WeaponType>(weaponEntityID);
 				if (weaponState && weaponType && *weaponType != WeaponType{}) {
 					const WeaponDescription& weaponDescription = resources.getResource<Schema>().getWeaponDescription(*weaponType);
 					const auto it = find(weaponDescription.capableFireModes, weaponState->fireMode);
@@ -237,7 +237,7 @@ void ChangeFireModeLeftCommand::execute(GameState& gameState, PlayerID playerID,
 						weaponState->drawTimeRemaining = max(weaponState->drawTimeRemaining, phys::Time{0.08_seconds});
 
 						if (weaponDescription.changeFireModeSoundType != SoundType{}) {
-							if (const SynchronizedEntityID* const synchronizedPlayerEntityID = registry.findComponent<SynchronizedEntityID>(entityID)) {
+							if (const SynchronizedEntityID* const synchronizedPlayerEntityID = entities.findComponent<SynchronizedEntityID>(entityID)) {
 								resources.getResource<Events>().push_back(
 									EntityParentedSoundPlayedEvent{.soundType = weaponDescription.changeFireModeSoundType, .emitter = *synchronizedPlayerEntityID});
 							}
@@ -250,14 +250,14 @@ void ChangeFireModeLeftCommand::execute(GameState& gameState, PlayerID playerID,
 }
 
 void ChangeFireModeRightCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (const Inventory* const playerInventory = registry.findComponent<Inventory>(entityID)) {
-			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(registry, playerInventory->equippedWeapon)) {
-				WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID);
-				const WeaponType* const weaponType = registry.findComponent<WeaponType>(weaponEntityID);
+		if (const Inventory* const playerInventory = entities.findComponent<Inventory>(entityID)) {
+			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(entities, playerInventory->equippedWeapon)) {
+				WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID);
+				const WeaponType* const weaponType = entities.findComponent<WeaponType>(weaponEntityID);
 				if (weaponState && weaponType && *weaponType != WeaponType{}) {
 					const WeaponDescription& weaponDescription = resources.getResource<Schema>().getWeaponDescription(*weaponType);
 					const auto it = find(weaponDescription.capableFireModes, weaponState->fireMode);
@@ -266,7 +266,7 @@ void ChangeFireModeRightCommand::execute(GameState& gameState, PlayerID playerID
 						weaponState->drawTimeRemaining = max(weaponState->drawTimeRemaining, phys::Time{0.08_seconds});
 
 						if (weaponDescription.changeFireModeSoundType != SoundType{}) {
-							if (const SynchronizedEntityID* const synchronizedPlayerEntityID = registry.findComponent<SynchronizedEntityID>(entityID)) {
+							if (const SynchronizedEntityID* const synchronizedPlayerEntityID = entities.findComponent<SynchronizedEntityID>(entityID)) {
 								resources.getResource<Events>().push_back(
 									EntityParentedSoundPlayedEvent{.soundType = weaponDescription.changeFireModeSoundType, .emitter = *synchronizedPlayerEntityID});
 							}
@@ -279,14 +279,14 @@ void ChangeFireModeRightCommand::execute(GameState& gameState, PlayerID playerID
 }
 
 void CycleFireModeCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (const Inventory* const playerInventory = registry.findComponent<Inventory>(entityID)) {
-			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(registry, playerInventory->equippedWeapon)) {
-				WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID);
-				const WeaponType* const weaponType = registry.findComponent<WeaponType>(weaponEntityID);
+		if (const Inventory* const playerInventory = entities.findComponent<Inventory>(entityID)) {
+			if (const EntityID weaponEntityID = resources.getResource<SynchronizedEntityMap>().findEntity(entities, playerInventory->equippedWeapon)) {
+				WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID);
+				const WeaponType* const weaponType = entities.findComponent<WeaponType>(weaponEntityID);
 				if (weaponState && weaponType && *weaponType != WeaponType{}) {
 					const WeaponDescription& weaponDescription = resources.getResource<Schema>().getWeaponDescription(*weaponType);
 					const auto it = find(weaponDescription.capableFireModes, weaponState->fireMode);
@@ -299,7 +299,7 @@ void CycleFireModeCommand::execute(GameState& gameState, PlayerID playerID, Loca
 						weaponState->drawTimeRemaining = max(weaponState->drawTimeRemaining, phys::Time{0.08_seconds});
 
 						if (weaponDescription.changeFireModeSoundType != SoundType{}) {
-							if (const SynchronizedEntityID* const synchronizedPlayerEntityID = registry.findComponent<SynchronizedEntityID>(entityID)) {
+							if (const SynchronizedEntityID* const synchronizedPlayerEntityID = entities.findComponent<SynchronizedEntityID>(entityID)) {
 								resources.getResource<Events>().push_back(
 									EntityParentedSoundPlayedEvent{.soundType = weaponDescription.changeFireModeSoundType, .emitter = *synchronizedPlayerEntityID});
 							}
@@ -312,37 +312,37 @@ void CycleFireModeCommand::execute(GameState& gameState, PlayerID playerID, Loca
 }
 
 void ToggleFlashlightCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-		if (FlashlightState* const flashlightState = registry.findComponent<FlashlightState>(entityID)) {
+		if (FlashlightState* const flashlightState = entities.findComponent<FlashlightState>(entityID)) {
 			flashlightState->on = !flashlightState->on;
 		}
 	});
 }
 
 void PlaceDecalCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	if (resources.getResource<Schema>().findDecalMaterialDescription(decalMaterialType) && all(greaterThan(decalSize, 0)) && decalRange > 0) {
 		resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-			const Aim* const playerAim = registry.findComponent<Aim>(entityID);
-			const phys::Position3D* const playerPosition = registry.findComponent<phys::Position3D>(entityID);
+			const Aim* const playerAim = entities.findComponent<Aim>(entityID);
+			const phys::Position3D* const playerPosition = entities.findComponent<phys::Position3D>(entityID);
 			if (playerAim && playerPosition) {
 				const phys::Position3D playerAimPosition = *playerPosition + playerAim->offset;
 				const phys::Direction3D playerAimDirection = convertAnglesToForwardDirection(playerAim->angles);
 
 				const Optional<phys::Broadphase3D::RaycastResult> hit = resources.getResource<phys::Broadphase3D>().raycastClosestHit(
-					phys::Ray3D{.origin = playerAimPosition, .direction = playerAimDirection, .maxDistance = 2_meters}, phys::CollisionFilter{}, registry,
+					phys::Ray3D{.origin = playerAimPosition, .direction = playerAimDirection, .maxDistance = 2_meters}, phys::CollisionFilter{}, entities,
 					phys::CollisionFilterTest::RESPONSE, [&](EntityID otherObjectID) -> bool { return otherObjectID != entityID; });
 				if (hit) {
 					const TickIndex tickIndex = resources.getResource<TickIndex>();
 					const Duration tickInterval = resources.getResource<Duration>();
 					const phys::Position3D decalPosition = playerAimPosition + playerAimDirection * hit->distance;
 					const phys::Orientation3D decalOrientation = phys::Orientation3D::lookAt(-hit->normal, cross(cross(playerAimDirection, phys::Y_AXIS_3D), -hit->normal));
-					spawnDecal(registry, resources, decalMaterialType, EntityID::Flags{ENTITY_DISPLAY_SUBTICK_PREDICTED}, decalPosition, decalOrientation, decalSize, decalRange,
+					spawnDecal(entities, resources, decalMaterialType, EntityID::Flags{ENTITY_DISPLAY_SUBTICK_PREDICTED}, decalPosition, decalOrientation, decalSize, decalRange,
 						hit->objectID, tickIndex, tickInterval);
 				}
 			}
@@ -351,7 +351,7 @@ void PlaceDecalCommand::execute(GameState& gameState, PlayerID playerID, LocalPl
 }
 
 void SpawnPrefabCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	AssetCache& assetCache = resources.getResource<AssetCache>();
@@ -363,13 +363,13 @@ void SpawnPrefabCommand::execute(GameState& gameState, PlayerID playerID, LocalP
 		return;
 	}
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> bool {
-		const Aim* const playerAim = registry.findComponent<Aim>(entityID);
-		const phys::Position3D* const playerPosition = registry.findComponent<phys::Position3D>(entityID);
+		const Aim* const playerAim = entities.findComponent<Aim>(entityID);
+		const phys::Position3D* const playerPosition = entities.findComponent<phys::Position3D>(entityID);
 		if (playerAim && playerPosition) {
 			const phys::Position3D playerAimPosition = *playerPosition + playerAim->offset;
 			const phys::Direction3D playerAimDirection = convertAnglesToForwardDirection(playerAim->angles);
 			const phys::Position3D position = playerAimPosition + playerAimDirection * 2_meters;
-			prefab->spawn(registry, resources, EntityID::Flags{}, position);
+			prefab->spawn(entities, resources, EntityID::Flags{}, position);
 			return true;
 		}
 		return false;
@@ -377,17 +377,17 @@ void SpawnPrefabCommand::execute(GameState& gameState, PlayerID playerID, LocalP
 }
 
 void SpawnModelObjectCommand::execute(GameState& gameState, PlayerID playerID, LocalPlayerID localPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	if (resources.getResource<Schema>().findLoadedModelDescription(modelType)) {
 		resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerID, [&](EntityID entityID) -> void {
-			const Aim* const playerAim = registry.findComponent<Aim>(entityID);
-			const phys::Position3D* const playerPosition = registry.findComponent<phys::Position3D>(entityID);
+			const Aim* const playerAim = entities.findComponent<Aim>(entityID);
+			const phys::Position3D* const playerPosition = entities.findComponent<phys::Position3D>(entityID);
 			if (playerAim && playerPosition) {
 				const phys::Position3D playerAimPosition = *playerPosition + playerAim->offset;
 				const phys::Direction3D playerAimDirection = convertAnglesToForwardDirection(playerAim->angles);
-				spawnEntity(registry, resources, EntityType{"MODEL_OBJECT"}, EntityID::Flags{},
+				spawnEntity(entities, resources, EntityType{"MODEL_OBJECT"}, EntityID::Flags{},
 					ComponentInitializers{
 						ModelType{modelType},
 						phys::Position3D{playerAimPosition + playerAimDirection * 2_meters},
@@ -398,12 +398,12 @@ void SpawnModelObjectCommand::execute(GameState& gameState, PlayerID playerID, L
 }
 
 void RemoveModelObjectCommand::execute(GameState& gameState, PlayerID, LocalPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	SynchronizedEntityID lastSynchronizedEntityID{};
 	EntityID lastEntityID{};
-	for (auto&& [entityID, modelType, synchronizedEntityID, entityType] : registry.getEntities<const ModelType, const SynchronizedEntityID, const EntityType>()) {
+	for (auto&& [entityID, modelType, synchronizedEntityID, entityType] : entities.getEntities<const ModelType, const SynchronizedEntityID, const EntityType>()) {
 		if (entityType == EntityType{"MODEL_OBJECT"} && (entityID.getFlags() & ENTITY_PART_OF_MAP) == 0) {
 			if (!lastSynchronizedEntityID || synchronizedEntityID > lastSynchronizedEntityID) {
 				lastSynchronizedEntityID = synchronizedEntityID;
@@ -411,11 +411,11 @@ void RemoveModelObjectCommand::execute(GameState& gameState, PlayerID, LocalPlay
 			}
 		}
 	}
-	killEntity(registry, resources, lastEntityID);
+	killEntity(entities, resources, lastEntityID);
 }
 
 void RainBoxesCommand::execute(GameState& gameState, PlayerID, LocalPlayerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	const TickIndex tickIndex = resources.getResource<TickIndex>();
@@ -427,7 +427,7 @@ void RainBoxesCommand::execute(GameState& gameState, PlayerID, LocalPlayerID) co
 		const phys::Length1D x = distributionXZ(numberGenerator) * phys::METERS;
 		const phys::Length1D y = distributionY(numberGenerator) * phys::METERS;
 		const phys::Length1D z = distributionXZ(numberGenerator) * phys::METERS;
-		spawnEntity(registry, resources, EntityType{"MODEL_OBJECT"}, EntityID::Flags{},
+		spawnEntity(entities, resources, EntityType{"MODEL_OBJECT"}, EntityID::Flags{},
 			ComponentInitializers{
 				ModelType{"SMALL_BOX"},
 				phys::Position3D{x, y, z},
@@ -443,12 +443,12 @@ void SubtickCommand::execute(GameState& gameState, PlayerID playerID, LocalPlaye
 }
 
 void TickCommand::beginTick(GameState& gameState, PlayerID playerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	for (const LocalPlayerCommand& localPlayerCommand : localPlayerCommands) {
 		resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerCommand.localPlayerID, [&](EntityID entityID) -> void {
-			if (MovementState* const playerMovementState = registry.findComponent<MovementState>(entityID)) {
+			if (MovementState* const playerMovementState = entities.findComponent<MovementState>(entityID)) {
 				if (all(isfinite(localPlayerCommand.desiredDirectionScale))) {
 					playerMovementState->desiredDirectionScale = localPlayerCommand.desiredDirectionScale;
 				}
@@ -529,12 +529,12 @@ void TickCommand::runSubtick(GameState& gameState, PlayerID playerID, SnapshotBu
 }
 
 void TickCommand::endTick(GameState& gameState, PlayerID playerID) const {
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	for (const LocalPlayerCommand& localPlayerCommand : localPlayerCommands) {
 		resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, localPlayerCommand.localPlayerID, [&](EntityID entityID) -> void {
-			if (Aim* const playerAim = registry.findComponent<Aim>(entityID)) {
+			if (Aim* const playerAim = entities.findComponent<Aim>(entityID)) {
 				if (all(isfinite(localPlayerCommand.aimRotationRates))) {
 					playerAim->rotationRates = localPlayerCommand.aimRotationRates;
 				}

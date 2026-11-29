@@ -474,7 +474,7 @@ struct Simulation {
 	 * %Add all components required to create a simulated object to an entity in
 	 * a registry.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param resources resource registry of the simulation. Must contain all
 	 *        resources added by addRequiredResources().
 	 * \param entityID handle to the entity to add the components to.
@@ -530,24 +530,24 @@ struct Simulation {
 	 * \sa addRequiredResources()
 	 * \sa removeObjectComponents()
 	 */
-	GREM_API(physics) static void addObjectComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, ObjectOptions<N>&& options);
+	GREM_API(physics) static void addObjectComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, ObjectOptions<N>&& options);
 
 	/**
 	 * Remove all components added by addObjectComponents() from an entity in a
 	 * registry.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param entityID handle to the entity to remove the components from.
 	 *
 	 * \sa addObjectComponents()
 	 */
-	GREM_API(physics) static void removeObjectComponents(EntityRegistry<N>& registry, EntityID entityID) noexcept;
+	GREM_API(physics) static void removeObjectComponents(EntityRegistry<N>& entities, EntityID entityID) noexcept;
 
 	/**
 	 * Update the MomentOfInertiaTensor<N> and InverseMomentOfInertiaTensor<N>
 	 * components of an object given its current orientation in the world.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param resources resource registry of the simulation. Must contain all
 	 *        resources added by addRequiredResources().
 	 * \param objectID handle to the object entity to update the moment of
@@ -555,7 +555,7 @@ struct Simulation {
 	 *
 	 * \sa addRequiredResources()
 	 */
-	GREM_API(physics) static void updateObjectMomentOfInertiaTensor(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID objectID);
+	GREM_API(physics) static void updateObjectMomentOfInertiaTensor(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID objectID);
 
 	/**
 	 * Update the ObjectBounds<N> component of an object given its current
@@ -563,7 +563,7 @@ struct Simulation {
 	 * accounting for one step of potential movement given the object's current
 	 * velocitiy and the step interval of the simulation.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param resources resource registry of the simulation. Must contain all
 	 *        resources added by addRequiredResources().
 	 * \param objectID handle to the object entity to update the bounds of.
@@ -575,14 +575,14 @@ struct Simulation {
 	 * \sa addRequiredResources()
 	 * \sa updateBroadphase()
 	 */
-	GREM_API(physics) static void updateObjectBounds(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID objectID);
+	GREM_API(physics) static void updateObjectBounds(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID objectID);
 
 	/**
 	 * Update the broadphase structure of a simulation by inserting all objects
 	 * with a broadphase handle of null to reflect their new bounds, and
 	 * cleaning up any references to objects that no longer exist.
 	 *
-	 * \param registry entity registry containing the objects of the world.
+	 * \param entities entity registry containing the objects of the world.
 	 * \param resources resource registry containing the broadphase to update.
 	 *        Must contain all resources added by addRequiredResources().
 	 *
@@ -595,13 +595,13 @@ struct Simulation {
 	 * \sa addRequiredResources()
 	 * \sa scheduleBroadphaseUpdate()
 	 */
-	GREM_API(physics) static void updateBroadphase(EntityRegistry<N>& registry, ResourceRegistry<N>& resources);
+	GREM_API(physics) static void updateBroadphase(EntityRegistry<N>& entities, ResourceRegistry<N>& resources);
 
 	/**
 	 * %Add all components required to create a simulated generic joint that
 	 * connects two objects to an entity in a registry.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param resources resource registry of the simulation. Must contain all
 	 *        resources added by addRequiredResources().
 	 * \param entityID handle to the entity to add the components to.
@@ -611,7 +611,7 @@ struct Simulation {
 	 *        GenericJointOptions.
 	 *
 	 * \throws physics::Error if the object IDs are not valid for the given
-	 *         registry.
+	 *         entity registry.
 	 * \throws execution::Error on failure to add the components.
 	 * \throws std::length_error if an internal size limit was exceeded.
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
@@ -665,14 +665,14 @@ struct Simulation {
 	 * \sa removeJointComponents()
 	 */
 	GREM_API(physics)
-	static void addGenericJointComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+	static void addGenericJointComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 		const GenericJointOptions<N>& options);
 
 	/**
 	 * %Add all components required to create a simulated weld joint that
 	 * restricts all motion between two objects to an entity in a registry.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param resources resource registry of the simulation. Must contain all
 	 *        resources added by addRequiredResources().
 	 * \param entityID handle to the entity to add the components to.
@@ -681,7 +681,7 @@ struct Simulation {
 	 * \param options configuration of the joint to create, see WeldOptions.
 	 *
 	 * \throws physics::Error if the object IDs are not valid for the given
-	 *         registry.
+	 *         entity registry.
 	 * \throws execution::Error on failure to add the components.
 	 * \throws std::length_error if an internal size limit was exceeded.
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
@@ -695,7 +695,7 @@ struct Simulation {
 	 * \sa removeJointComponents()
 	 */
 	GREM_API(physics)
-	static void addWeldComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+	static void addWeldComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 		const WeldOptions<N>& options = {});
 
 	/**
@@ -703,7 +703,7 @@ struct Simulation {
 	 * restricts the linear motion between and aligns the X axes of two objects
 	 * to an entity in a registry.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param resources resource registry of the simulation. Must contain all
 	 *        resources added by addRequiredResources().
 	 * \param entityID handle to the entity to add the components to.
@@ -713,7 +713,7 @@ struct Simulation {
 	 *        HingeJointOptions.
 	 *
 	 * \throws physics::Error if the object IDs are not valid for the given
-	 *         registry.
+	 *         entity registry.
 	 * \throws execution::Error on failure to add the components.
 	 * \throws std::length_error if an internal size limit was exceeded.
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
@@ -727,7 +727,7 @@ struct Simulation {
 	 * \sa removeJointComponents()
 	 */
 	GREM_API(physics)
-	static void addHingeJointComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+	static void addHingeJointComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 		const HingeJointOptions<N>& options = {});
 
 	/**
@@ -735,7 +735,7 @@ struct Simulation {
 	 * restricts the linear motion between two objects to an entity in a
 	 * registry.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param resources resource registry of the simulation. Must contain all
 	 *        resources added by addRequiredResources().
 	 * \param entityID handle to the entity to add the components to.
@@ -745,7 +745,7 @@ struct Simulation {
 	 *        BallJointOptions.
 	 *
 	 * \throws physics::Error if the object IDs are not valid for the given
-	 *         registry.
+	 *         entity registry.
 	 * \throws execution::Error on failure to add the components.
 	 * \throws std::length_error if an internal size limit was exceeded.
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
@@ -759,7 +759,7 @@ struct Simulation {
 	 * \sa removeJointComponents()
 	 */
 	GREM_API(physics)
-	static void addBallJointComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+	static void addBallJointComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 		const BallJointOptions<N>& options = {});
 
 	/**
@@ -767,7 +767,7 @@ struct Simulation {
 	 * restricts the angular motion between and aligns the X and Y axes of two
 	 * objects to an entity in a registry.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param resources resource registry of the simulation. Must contain all
 	 *        resources added by addRequiredResources().
 	 * \param entityID handle to the entity to add the components to.
@@ -777,7 +777,7 @@ struct Simulation {
 	 *        PrismaticJointOptions.
 	 *
 	 * \throws physics::Error if the object IDs are not valid for the given
-	 *         registry.
+	 *         entity registry.
 	 * \throws execution::Error on failure to add the components.
 	 * \throws std::length_error if an internal size limit was exceeded.
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
@@ -791,7 +791,7 @@ struct Simulation {
 	 * \sa removeJointComponents()
 	 */
 	GREM_API(physics)
-	static void addPrismaticJointComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+	static void addPrismaticJointComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 		const PrismaticJointOptions<N>& options = {});
 
 	/**
@@ -799,7 +799,7 @@ struct Simulation {
 	 * restricts the angular motion between and aligns the X axes of two objects
 	 * to an entity in a registry.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param resources resource registry of the simulation. Must contain all
 	 *        resources added by addRequiredResources().
 	 * \param entityID handle to the entity to add the components to.
@@ -809,7 +809,7 @@ struct Simulation {
 	 *        CylinderJointOptions.
 	 *
 	 * \throws physics::Error if the object IDs are not valid for the given
-	 *         registry.
+	 *         entity registry.
 	 * \throws execution::Error on failure to add the components.
 	 * \throws std::length_error if an internal size limit was exceeded.
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
@@ -823,14 +823,14 @@ struct Simulation {
 	 * \sa removeJointComponents()
 	 */
 	GREM_API(physics)
-	static void addCylinderJointComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+	static void addCylinderJointComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 		const CylinderJointOptions<N>& options = {});
 
 	/**
 	 * Remove all components added by addGenericJointComponents() from an entity
 	 * in a registry.
 	 *
-	 * \param registry entity registry containing the given entity.
+	 * \param entities entity registry containing the given entity.
 	 * \param entityID handle to the entity to remove the components from.
 	 *
 	 * \sa addGenericJointComponents()
@@ -840,7 +840,7 @@ struct Simulation {
 	 * \sa addPrismaticJointComponents()
 	 * \sa addCylinderJointComponents()
 	 */
-	GREM_API(physics) static void removeJointComponents(EntityRegistry<N>& registry, EntityID entityID) noexcept;
+	GREM_API(physics) static void removeJointComponents(EntityRegistry<N>& entities, EntityID entityID) noexcept;
 
 	/**
 	 * Schedule a full step of the physics simulation.
@@ -923,16 +923,16 @@ struct Simulation {
 	 *
 	 * \param debugVisualization debug visualization to append the draw
 	 *        commands to.
-	 * \param registry entity registry containing the entities involved in the
+	 * \param entities entity registry containing the entities involved in the
 	 *        simulation.
 	 * \param resources resource registry containing the resources required by
 	 *        the simulation.
 	 *
 	 * \sa addRequiredResources()
 	 */
-	GREM_API(physics) static void drawDebugVisualization(DebugVisualization<N>& debugVisualization, const EntityRegistry<N>& registry, const ResourceRegistry<N>& resources);
+	GREM_API(physics) static void drawDebugVisualization(DebugVisualization<N>& debugVisualization, const EntityRegistry<N>& entities, const ResourceRegistry<N>& resources);
 
-	EntityRegistry<N> registry{};    ///< Entity registry of the simulation.
+	EntityRegistry<N> entities{};    ///< Entity registry of the simulation.
 	ResourceRegistry<N> resources{}; ///< Resource registry of the simulation.
 	Schedule<N> stepSchedule{};      ///< Schedule for performing one step of the physics simulation.
 
@@ -977,7 +977,7 @@ struct Simulation {
 	 */
 	GREM_API(physics)
 	explicit Simulation(const SimulationOptions<N>& options,
-		FunctionView<Schedule<N>(EntityRegistry<N>& registry, ResourceRegistry<N>& resources, const SimulationOptions<N>& simulationOptions)> scheduleStep);
+		FunctionView<Schedule<N>(EntityRegistry<N>& entities, ResourceRegistry<N>& resources, const SimulationOptions<N>& simulationOptions)> scheduleStep);
 
 	/**
 	 * Create a new simulated object entity and add it to the simulation.
@@ -994,14 +994,14 @@ struct Simulation {
 	 *         creating the object, call EntityBuilder::build().
 	 *
 	 * \note See addObjectComponents() for a list of components added to the new
-	 *       entity, which can be accessed through the simulation's #registry
+	 *       entity, which can be accessed through the simulation's #entities
 	 *       member.
-	 * \note To destroy the object, call `registry.destroyEntity(entityID)` on
-	 *       the #registry of the simulation, where `entityID` is the entity
-	 *       handle returned from EntityBuilder::build().
+	 * \note To destroy the object, call `entities.destroyEntity(entityID)` on
+	 *       the #entities member of the simulation, where `entityID` is the
+	 *       entity handle returned from EntityBuilder::build().
 	 */
 	[[nodiscard]] EntityBuilder<N> createObject(ObjectOptions<N>&& options, EntityID::Flags flags = {}) {
-		EntityBuilder<N> entityBuilder = registry.createEntity(flags);
+		EntityBuilder<N> entityBuilder = entities.createEntity(flags);
 		addObjectComponents(entityBuilder.getRegistry(), resources, entityBuilder.getEntityID(), std::move(options));
 		return entityBuilder;
 	}
@@ -1014,7 +1014,7 @@ struct Simulation {
 	 *        inertia tensor of.
 	 */
 	void updateObjectMomentOfInertiaTensor(EntityID objectID) {
-		updateObjectMomentOfInertiaTensor(registry, resources, objectID);
+		updateObjectMomentOfInertiaTensor(entities, resources, objectID);
 	}
 
 	/**
@@ -1032,7 +1032,7 @@ struct Simulation {
 	 * \sa updateBroadphase()
 	 */
 	void updateObjectBounds(EntityID objectID) {
-		updateObjectBounds(registry, resources, objectID);
+		updateObjectBounds(entities, resources, objectID);
 	}
 
 	/**
@@ -1047,7 +1047,7 @@ struct Simulation {
 	 *       the next step is performed.
 	 */
 	void updateBroadphase() {
-		updateBroadphase(registry, resources);
+		updateBroadphase(entities, resources);
 	}
 
 	/**
@@ -1071,10 +1071,10 @@ struct Simulation {
 	 *
 	 * \note See addGenericJointComponents() for a list of components added to
 	 *       the new entity, which can be accessed through the simulation's
-	 *       #registry member.
-	 * \note To destroy the joint, call `registry.destroyEntity(entityID)` on
-	 *       the #registry of the simulation, where `entityID` is the entity
-	 *       handle returned from EntityBuilder::build().
+	 *       #entities member.
+	 * \note To destroy the joint, call `entities.destroyEntity(entityID)` on
+	 *       the #entities member of the simulation, where `entityID` is the
+	 *       entity handle returned from EntityBuilder::build().
 	 *
 	 * \sa createWeld()
 	 * \sa createHingeJoint()
@@ -1083,7 +1083,7 @@ struct Simulation {
 	 * \sa createCylinderJoint()
 	 */
 	[[nodiscard]] EntityBuilder<N> createGenericJoint(Pair<EntityID> objectIDs, const GenericJointOptions<N>& options, EntityID::Flags flags = {}) {
-		EntityBuilder<N> entityBuilder = registry.createEntity(flags);
+		EntityBuilder<N> entityBuilder = entities.createEntity(flags);
 		addGenericJointComponents(entityBuilder.getRegistry(), resources, entityBuilder.getEntityID(), objectIDs, options);
 		return entityBuilder;
 	}
@@ -1107,14 +1107,14 @@ struct Simulation {
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 *
-	 * \note To destroy the joint, call `registry.destroyEntity(entityID)` on
-	 *       the #registry of the simulation, where `entityID` is the entity
-	 *       handle returned from EntityBuilder::build().
+	 * \note To destroy the joint, call `entities.destroyEntity(entityID)` on
+	 *       the #entities member of the simulation, where `entityID` is the
+	 *       entity handle returned from EntityBuilder::build().
 	 *
 	 * \sa createGenericJoint()
 	 */
 	[[nodiscard]] EntityBuilder<N> createWeld(Pair<EntityID> objectIDs, const WeldOptions<N>& options = {}, EntityID::Flags flags = {}) {
-		EntityBuilder<N> entityBuilder = registry.createEntity(flags);
+		EntityBuilder<N> entityBuilder = entities.createEntity(flags);
 		addWeldComponents(entityBuilder.getRegistry(), resources, entityBuilder.getEntityID(), objectIDs, options);
 		return entityBuilder;
 	}
@@ -1139,14 +1139,14 @@ struct Simulation {
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 *
-	 * \note To destroy the joint, call `registry.destroyEntity(entityID)` on
-	 *       the #registry of the simulation, where `entityID` is the entity
-	 *       handle returned from EntityBuilder::build().
+	 * \note To destroy the joint, call `entities.destroyEntity(entityID)` on
+	 *       the #entities member of the simulation, where `entityID` is the
+	 *       entity handle returned from EntityBuilder::build().
 	 *
 	 * \sa createGenericJoint()
 	 */
 	[[nodiscard]] EntityBuilder<N> createHingeJoint(Pair<EntityID> objectIDs, const HingeJointOptions<N>& options = {}, EntityID::Flags flags = {}) {
-		EntityBuilder<N> entityBuilder = registry.createEntity(flags);
+		EntityBuilder<N> entityBuilder = entities.createEntity(flags);
 		addHingeJointComponents(entityBuilder.getRegistry(), resources, entityBuilder.getEntityID(), objectIDs, options);
 		return entityBuilder;
 	}
@@ -1171,14 +1171,14 @@ struct Simulation {
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 *
-	 * \note To destroy the joint, call `registry.destroyEntity(entityID)` on
-	 *       the #registry of the simulation, where `entityID` is the entity
-	 *       handle returned from EntityBuilder::build().
+	 * \note To destroy the joint, call `entities.destroyEntity(entityID)` on
+	 *       the #entities member of the simulation, where `entityID` is the
+	 *       entity handle returned from EntityBuilder::build().
 	 *
 	 * \sa createGenericJoint()
 	 */
 	[[nodiscard]] EntityBuilder<N> createBallJoint(Pair<EntityID> objectIDs, const BallJointOptions<N>& options = {}, EntityID::Flags flags = {}) {
-		EntityBuilder<N> entityBuilder = registry.createEntity(flags);
+		EntityBuilder<N> entityBuilder = entities.createEntity(flags);
 		addBallJointComponents(entityBuilder.getRegistry(), resources, entityBuilder.getEntityID(), objectIDs, options);
 		return entityBuilder;
 	}
@@ -1203,14 +1203,14 @@ struct Simulation {
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 *
-	 * \note To destroy the joint, call `registry.destroyEntity(entityID)` on
-	 *       the #registry of the simulation, where `entityID` is the entity
-	 *       handle returned from EntityBuilder::build().
+	 * \note To destroy the joint, call `entities.destroyEntity(entityID)` on
+	 *       the #entities member of the simulation, where `entityID` is the
+	 *       entity handle returned from EntityBuilder::build().
 	 *
 	 * \sa createGenericJoint()
 	 */
 	[[nodiscard]] EntityBuilder<N> createPrismaticJoint(Pair<EntityID> objectIDs, const PrismaticJointOptions<N>& options = {}, EntityID::Flags flags = {}) {
-		EntityBuilder<N> entityBuilder = registry.createEntity(flags);
+		EntityBuilder<N> entityBuilder = entities.createEntity(flags);
 		addPrismaticJointComponents(entityBuilder.getRegistry(), resources, entityBuilder.getEntityID(), objectIDs, options);
 		return entityBuilder;
 	}
@@ -1235,14 +1235,14 @@ struct Simulation {
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 *
-	 * \note To destroy the joint, call `registry.destroyEntity(entityID)` on
-	 *       the #registry of the simulation, where `entityID` is the entity
-	 *       handle returned from EntityBuilder::build().
+	 * \note To destroy the joint, call `entities.destroyEntity(entityID)` on
+	 *       the #entities member of the simulation, where `entityID` is the
+	 *       entity handle returned from EntityBuilder::build().
 	 *
 	 * \sa createGenericJoint()
 	 */
 	[[nodiscard]] EntityBuilder<N> createCylinderJoint(Pair<EntityID> objectIDs, const CylinderJointOptions<N>& options = {}, EntityID::Flags flags = {}) {
-		EntityBuilder<N> entityBuilder = registry.createEntity(flags);
+		EntityBuilder<N> entityBuilder = entities.createEntity(flags);
 		addCylinderJointComponents(entityBuilder.getRegistry(), resources, entityBuilder.getEntityID(), objectIDs, options);
 		return entityBuilder;
 	}
@@ -1290,7 +1290,7 @@ struct Simulation {
 	 *        commands to.
 	 */
 	void drawDebugVisualization(DebugVisualization<N>& debugVisualization) const {
-		drawDebugVisualization(debugVisualization, registry, resources);
+		drawDebugVisualization(debugVisualization, entities, resources);
 	}
 };
 

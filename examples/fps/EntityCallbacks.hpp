@@ -14,13 +14,13 @@ struct EntityCallbacks {
 		using RegistryElementIDBase::RegistryElementIDBase;
 	};
 
-	using SpawnCallback = void (*)(EntityRegistry& registry, ResourceRegistry& resources, EntityID entityID);
+	using SpawnCallback = void (*)(EntityRegistry& entities, ResourceRegistry& resources, EntityID entityID);
 
 	struct KillCallbackID : RegistryElementIDBase<KillCallbackID> {
 		using RegistryElementIDBase::RegistryElementIDBase;
 	};
 
-	using KillCallback = void (*)(EntityRegistry& registry, ResourceRegistry& resources, EntityID entityID);
+	using KillCallback = void (*)(EntityRegistry& entities, ResourceRegistry& resources, EntityID entityID);
 
 	Registry<SpawnCallback, SpawnCallbackID> onSpawn{};
 	Registry<KillCallback, KillCallbackID> onKill{};

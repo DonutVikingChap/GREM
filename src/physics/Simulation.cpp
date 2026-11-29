@@ -62,44 +62,44 @@ void Simulation<N>::removeResources(ResourceRegistry<N>& resources) noexcept {
 }
 
 template <size_t N>
-void Simulation<N>::addObjectComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID,
+void Simulation<N>::addObjectComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID,
 	ObjectOptions<N>&& options) { // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved)
-	registry.template addComponentIfMissing<Force<N>>(entityID, Force<N>{});
-	registry.template addComponentIfMissing<Torque<N>>(entityID, Torque<N>{});
-	registry.template addComponentIfMissing<Position<N>>(entityID, options.position);
-	registry.template addComponentIfMissing<Orientation<N>>(entityID, options.orientation);
-	registry.template addComponentIfMissing<Scale<N>>(entityID, options.scale);
-	registry.template addComponentIfMissing<LinearVelocity<N>>(entityID, options.linearVelocity);
-	registry.template addComponentIfMissing<AngularVelocity<N>>(entityID, options.angularVelocity);
-	registry.template addComponentIfMissing<LinearAcceleration<N>>(entityID, options.gravityAcceleration);
-	registry.template addComponentIfMissing<FluidDensity>(entityID, options.surroundingFluidDensity);
-	registry.template addComponentIfMissing<CenterOfBuoyancy<N>>(entityID, options.centerOfBuoyancy);
-	registry.template addComponentIfMissing<Collider<N>>(entityID, std::move(options.collider));
-	if (Volume* const volume = registry.template addComponentIfMissing<Volume>(entityID, Volume{})) {
-		*volume = registry.template getComponent<Collider<N>>(entityID).shape.calculateVolume();
+	entities.template addComponentIfMissing<Force<N>>(entityID, Force<N>{});
+	entities.template addComponentIfMissing<Torque<N>>(entityID, Torque<N>{});
+	entities.template addComponentIfMissing<Position<N>>(entityID, options.position);
+	entities.template addComponentIfMissing<Orientation<N>>(entityID, options.orientation);
+	entities.template addComponentIfMissing<Scale<N>>(entityID, options.scale);
+	entities.template addComponentIfMissing<LinearVelocity<N>>(entityID, options.linearVelocity);
+	entities.template addComponentIfMissing<AngularVelocity<N>>(entityID, options.angularVelocity);
+	entities.template addComponentIfMissing<LinearAcceleration<N>>(entityID, options.gravityAcceleration);
+	entities.template addComponentIfMissing<FluidDensity>(entityID, options.surroundingFluidDensity);
+	entities.template addComponentIfMissing<CenterOfBuoyancy<N>>(entityID, options.centerOfBuoyancy);
+	entities.template addComponentIfMissing<Collider<N>>(entityID, std::move(options.collider));
+	if (Volume* const volume = entities.template addComponentIfMissing<Volume>(entityID, Volume{})) {
+		*volume = entities.template getComponent<Collider<N>>(entityID).shape.calculateVolume();
 	}
 	Mass mass{};
-	if (const InverseMass* const inverseMass = registry.template findComponent<InverseMass>(entityID)) {
+	if (const InverseMass* const inverseMass = entities.template findComponent<InverseMass>(entityID)) {
 		mass = calculateMass(*inverseMass);
 	} else {
 		mass = options.mass;
 	}
 	if (mass <= 0) {
-		mass = registry.template getComponent<Volume>(entityID) * (Scalar{0.5} * GRAMS_PER_CUBIC_CENTIMETER);
+		mass = entities.template getComponent<Volume>(entityID) * (Scalar{0.5} * GRAMS_PER_CUBIC_CENTIMETER);
 		if (mass <= 0) {
 			mass = Mass::INF;
 		}
 	}
-	registry.template addOrAssignComponent<InverseMass>(entityID, calculateInverseMass(mass));
+	entities.template addOrAssignComponent<InverseMass>(entityID, calculateInverseMass(mass));
 	PrincipalMomentsOfInertia<N> principalMomentsOfInertia{};
-	if (const InversePrincipalMomentsOfInertia<N>* const inversePrincipalMomentsOfInertia = registry.template findComponent<InversePrincipalMomentsOfInertia<N>>(entityID)) {
+	if (const InversePrincipalMomentsOfInertia<N>* const inversePrincipalMomentsOfInertia = entities.template findComponent<InversePrincipalMomentsOfInertia<N>>(entityID)) {
 		principalMomentsOfInertia = calculateMomentOfInertia(*inversePrincipalMomentsOfInertia);
 	} else {
 		principalMomentsOfInertia = options.principalMomentsOfInertia;
 	}
 	if (any(equal(principalMomentsOfInertia, 0))) {
 		const PrincipalMomentsOfInertia<N> calculatedPrincipalMomentsOfInertia =
-			calculatePrincipalMomentsOfInertia(registry.template getComponent<Collider<N>>(entityID).shape, mass);
+			calculatePrincipalMomentsOfInertia(entities.template getComponent<Collider<N>>(entityID).shape, mass);
 		if constexpr (N == 3) {
 			meta::forEachIndex<3>([&](auto index) -> void {
 				if (principalMomentsOfInertia[index] == 0) {
@@ -111,45 +111,45 @@ void Simulation<N>::addObjectComponents(EntityRegistry<N>& registry, const Resou
 		}
 	}
 	const InversePrincipalMomentsOfInertia<N> inversePrincipalMomentsOfInertia = calculateInverseMomentOfInertia(principalMomentsOfInertia);
-	registry.template addOrAssignComponent<InversePrincipalMomentsOfInertia<N>>(entityID, inversePrincipalMomentsOfInertia);
-	registry.template addComponentIfMissing<LocalInertiaOrientation<N>>(entityID, options.localInertiaOrientation);
-	registry.template addComponentIfMissing<Orientation<N>>(entityID, options.orientation);
-	const LocalInertiaOrientation<N> localInertiaOrientation = registry.template getComponent<LocalInertiaOrientation<N>>(entityID);
-	const Orientation<N> orientation = registry.template getComponent<Orientation<N>>(entityID);
+	entities.template addOrAssignComponent<InversePrincipalMomentsOfInertia<N>>(entityID, inversePrincipalMomentsOfInertia);
+	entities.template addComponentIfMissing<LocalInertiaOrientation<N>>(entityID, options.localInertiaOrientation);
+	entities.template addComponentIfMissing<Orientation<N>>(entityID, options.orientation);
+	const LocalInertiaOrientation<N> localInertiaOrientation = entities.template getComponent<LocalInertiaOrientation<N>>(entityID);
+	const Orientation<N> orientation = entities.template getComponent<Orientation<N>>(entityID);
 	const MomentOfInertiaTensor<N> momentOfInertiaTensor =
 		calculateMomentOfInertiaTensor(calculateMomentOfInertia(inversePrincipalMomentsOfInertia), localInertiaOrientation, orientation);
 	const InverseMomentOfInertiaTensor<N> inverseMomentOfInertiaTensor =
 		calculateInverseMomentOfInertiaTensor(inversePrincipalMomentsOfInertia, localInertiaOrientation, orientation);
-	registry.template addComponentIfMissing<MomentOfInertiaTensor<N>>(entityID, momentOfInertiaTensor);
-	registry.template addComponentIfMissing<InverseMomentOfInertiaTensor<N>>(entityID, inverseMomentOfInertiaTensor);
-	registry.template addComponentIfMissing<Material>(entityID, options.material);
-	registry.template addComponentIfMissing<ObjectFlags>(entityID,
+	entities.template addComponentIfMissing<MomentOfInertiaTensor<N>>(entityID, momentOfInertiaTensor);
+	entities.template addComponentIfMissing<InverseMomentOfInertiaTensor<N>>(entityID, inverseMomentOfInertiaTensor);
+	entities.template addComponentIfMissing<Material>(entityID, options.material);
+	entities.template addComponentIfMissing<ObjectFlags>(entityID,
 		ObjectFlags{
 			.emitsCollisionEvents = options.emitsCollisionEvents,
 			.emitsSeparationEvents = options.emitsSeparationEvents,
 			.enableResting = options.enableResting,
 		});
-	registry.template addComponentIfMissing<ObjectContacts<N>>(entityID);
-	if (ObjectActivity* const activity = registry.template addComponentIfMissing<ObjectActivity>(entityID)) {
-		if (registry.template getComponent<InverseMass>(entityID) != 0 || registry.template getComponent<InversePrincipalMomentsOfInertia<N>>(entityID) != 0) {
+	entities.template addComponentIfMissing<ObjectContacts<N>>(entityID);
+	if (ObjectActivity* const activity = entities.template addComponentIfMissing<ObjectActivity>(entityID)) {
+		if (entities.template getComponent<InverseMass>(entityID) != 0 || entities.template getComponent<InversePrincipalMomentsOfInertia<N>>(entityID) != 0) {
 			activity->isCorrectable = true;
 			activity->isActive = true;
-		} else if (!options.enableResting || registry.template getComponent<LinearVelocity<N>>(entityID) != 0 ||
-				   registry.template getComponent<AngularVelocity<N>>(entityID) != 0 || registry.template getComponent<LinearAcceleration<N>>(entityID) != 0) {
+		} else if (!options.enableResting || entities.template getComponent<LinearVelocity<N>>(entityID) != 0 ||
+				   entities.template getComponent<AngularVelocity<N>>(entityID) != 0 || entities.template getComponent<LinearAcceleration<N>>(entityID) != 0) {
 			activity->isActive = true;
 		}
 	}
-	if (ObjectBounds<N>* const bounds = registry.template addComponentIfMissing<ObjectBounds<N>>(entityID)) {
-		const Position<N> position = registry.template getComponent<Position<N>>(entityID);
-		const Scale<N> scale = registry.template getComponent<Scale<N>>(entityID);
+	if (ObjectBounds<N>* const bounds = entities.template addComponentIfMissing<ObjectBounds<N>>(entityID)) {
+		const Position<N> position = entities.template getComponent<Position<N>>(entityID);
+		const Scale<N> scale = entities.template getComponent<Scale<N>>(entityID);
 		const Transformation<N> transformation = translateRotateScale(position, orientation, scale);
-		if (const Optional<Box<N>> shapeAABB = registry.template getComponent<Collider<N>>(entityID).shape.getBoundingBox(transformation)) {
-			if (registry.template getComponent<ObjectActivity>(entityID).isCorrectable) {
+		if (const Optional<Box<N>> shapeAABB = entities.template getComponent<Collider<N>>(entityID).shape.getBoundingBox(transformation)) {
+			if (entities.template getComponent<ObjectActivity>(entityID).isCorrectable) {
 				const SimulationOptions<N>& simulationOptions = resources.template getResource<SimulationOptions<N>>();
 				const Distance minAABBExpansion = simulationOptions.collisionAlgorithmOptions.maxCollisionTouchingDistance * Scalar{2};
 				const Time stepInterval = simulationOptions.stepInterval;
-				const LinearVelocity<N> linearVelocity = registry.template getComponent<LinearVelocity<N>>(entityID);
-				const AngularVelocity<N> angularVelocity = registry.template getComponent<AngularVelocity<N>>(entityID);
+				const LinearVelocity<N> linearVelocity = entities.template getComponent<LinearVelocity<N>>(entityID);
+				const AngularVelocity<N> angularVelocity = entities.template getComponent<AngularVelocity<N>>(entityID);
 				const Distance approximateRadius = distance(shapeAABB->min, shapeAABB->max) * Scalar{0.5};
 				const Distance expansion =
 					minAABBExpansion + length(linearVelocity) * stepInterval + min(length(angularVelocity) * approximateRadius * stepInterval, approximateRadius);
@@ -161,64 +161,64 @@ void Simulation<N>::addObjectComponents(EntityRegistry<N>& registry, const Resou
 			bounds->boundingBox = {.min{Position<N>::MIN}, .max{Position<N>::MAX}};
 		}
 	}
-	registry.template createComponentPool<ObjectActiveTag>();
-	registry.template addComponentIfMissing<BroadphaseID>(entityID);
+	entities.template createComponentPool<ObjectActiveTag>();
+	entities.template addComponentIfMissing<BroadphaseID>(entityID);
 }
 
 template <size_t N>
-void Simulation<N>::removeObjectComponents(EntityRegistry<N>& registry, EntityID entityID) noexcept {
-	registry.template removeComponent<Force<N>>(entityID);
-	registry.template removeComponent<Torque<N>>(entityID);
-	registry.template removeComponent<Position<N>>(entityID);
-	registry.template removeComponent<Orientation<N>>(entityID);
-	registry.template removeComponent<LinearVelocity<N>>(entityID);
-	registry.template removeComponent<AngularVelocity<N>>(entityID);
-	registry.template removeComponent<LinearAcceleration<N>>(entityID);
-	registry.template removeComponent<FluidDensity>(entityID);
-	registry.template removeComponent<CenterOfBuoyancy<N>>(entityID);
-	registry.template removeComponent<Volume>(entityID);
-	registry.template removeComponent<InverseMass>(entityID);
-	registry.template removeComponent<Scale<N>>(entityID);
-	registry.template removeComponent<InversePrincipalMomentsOfInertia<N>>(entityID);
-	registry.template removeComponent<LocalInertiaOrientation<N>>(entityID);
-	registry.template removeComponent<MomentOfInertiaTensor<N>>(entityID);
-	registry.template removeComponent<InverseMomentOfInertiaTensor<N>>(entityID);
-	registry.template removeComponent<Collider<N>>(entityID);
-	registry.template removeComponent<Material>(entityID);
-	registry.template removeComponent<ObjectFlags>(entityID);
-	registry.template removeComponent<ObjectContacts<N>>(entityID);
-	registry.template removeComponent<ObjectBounds<N>>(entityID);
-	registry.template removeComponent<ObjectActivity>(entityID);
-	registry.template removeComponent<ObjectActiveTag>(entityID);
-	registry.template removeComponent<BroadphaseID>(entityID);
+void Simulation<N>::removeObjectComponents(EntityRegistry<N>& entities, EntityID entityID) noexcept {
+	entities.template removeComponent<Force<N>>(entityID);
+	entities.template removeComponent<Torque<N>>(entityID);
+	entities.template removeComponent<Position<N>>(entityID);
+	entities.template removeComponent<Orientation<N>>(entityID);
+	entities.template removeComponent<LinearVelocity<N>>(entityID);
+	entities.template removeComponent<AngularVelocity<N>>(entityID);
+	entities.template removeComponent<LinearAcceleration<N>>(entityID);
+	entities.template removeComponent<FluidDensity>(entityID);
+	entities.template removeComponent<CenterOfBuoyancy<N>>(entityID);
+	entities.template removeComponent<Volume>(entityID);
+	entities.template removeComponent<InverseMass>(entityID);
+	entities.template removeComponent<Scale<N>>(entityID);
+	entities.template removeComponent<InversePrincipalMomentsOfInertia<N>>(entityID);
+	entities.template removeComponent<LocalInertiaOrientation<N>>(entityID);
+	entities.template removeComponent<MomentOfInertiaTensor<N>>(entityID);
+	entities.template removeComponent<InverseMomentOfInertiaTensor<N>>(entityID);
+	entities.template removeComponent<Collider<N>>(entityID);
+	entities.template removeComponent<Material>(entityID);
+	entities.template removeComponent<ObjectFlags>(entityID);
+	entities.template removeComponent<ObjectContacts<N>>(entityID);
+	entities.template removeComponent<ObjectBounds<N>>(entityID);
+	entities.template removeComponent<ObjectActivity>(entityID);
+	entities.template removeComponent<ObjectActiveTag>(entityID);
+	entities.template removeComponent<BroadphaseID>(entityID);
 }
 
 template <size_t N>
-void Simulation<N>::updateObjectMomentOfInertiaTensor(EntityRegistry<N>& registry, const ResourceRegistry<N>&, EntityID objectID) {
-	const InversePrincipalMomentsOfInertia<N> inversePrincipalMomentsOfInertia = registry.template getComponent<InversePrincipalMomentsOfInertia<N>>(objectID);
+void Simulation<N>::updateObjectMomentOfInertiaTensor(EntityRegistry<N>& entities, const ResourceRegistry<N>&, EntityID objectID) {
+	const InversePrincipalMomentsOfInertia<N> inversePrincipalMomentsOfInertia = entities.template getComponent<InversePrincipalMomentsOfInertia<N>>(objectID);
 	const PrincipalMomentsOfInertia<N> principalMomentsOfInertia = calculateMomentOfInertia(inversePrincipalMomentsOfInertia);
-	const LocalInertiaOrientation<N> localInertiaOrientation = registry.template getComponent<LocalInertiaOrientation<N>>(objectID);
-	const Orientation<N> orientation = registry.template getComponent<Orientation<N>>(objectID);
-	registry.template getComponent<MomentOfInertiaTensor<N>>(objectID) = calculateMomentOfInertiaTensor(principalMomentsOfInertia, localInertiaOrientation, orientation);
-	registry.template getComponent<InverseMomentOfInertiaTensor<N>>(objectID) =
+	const LocalInertiaOrientation<N> localInertiaOrientation = entities.template getComponent<LocalInertiaOrientation<N>>(objectID);
+	const Orientation<N> orientation = entities.template getComponent<Orientation<N>>(objectID);
+	entities.template getComponent<MomentOfInertiaTensor<N>>(objectID) = calculateMomentOfInertiaTensor(principalMomentsOfInertia, localInertiaOrientation, orientation);
+	entities.template getComponent<InverseMomentOfInertiaTensor<N>>(objectID) =
 		calculateInverseMomentOfInertiaTensor(inversePrincipalMomentsOfInertia, localInertiaOrientation, orientation);
 }
 
 template <size_t N>
-void Simulation<N>::updateObjectBounds(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID objectID) {
-	const Collider<N>& collider = registry.template getComponent<Collider<N>>(objectID);
-	const Position<N> position = registry.template getComponent<Position<N>>(objectID);
-	const Orientation<N> orientation = registry.template getComponent<Orientation<N>>(objectID);
-	const Scale<N> scale = registry.template getComponent<Scale<N>>(objectID);
+void Simulation<N>::updateObjectBounds(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID objectID) {
+	const Collider<N>& collider = entities.template getComponent<Collider<N>>(objectID);
+	const Position<N> position = entities.template getComponent<Position<N>>(objectID);
+	const Orientation<N> orientation = entities.template getComponent<Orientation<N>>(objectID);
+	const Scale<N> scale = entities.template getComponent<Scale<N>>(objectID);
 	GREM_ASSERT(all(isfinite(position)));
 	GREM_ASSERT(all(isfinite(orientation)));
 	GREM_ASSERT(all(isfinite(scale)));
 	Box<N> newBoundingBox{};
 	const Transformation<N> transformation = translateRotateScale(position, orientation, scale);
 	if (const Optional<Box<N>> shapeAABB = collider.shape.getBoundingBox(transformation)) {
-		const LinearVelocity<N> linearVelocity = registry.template getComponent<LinearVelocity<N>>(objectID);
-		const AngularVelocity<N> angularVelocity = registry.template getComponent<AngularVelocity<N>>(objectID);
-		if (registry.template getComponent<ObjectActivity>(objectID).isCorrectable) {
+		const LinearVelocity<N> linearVelocity = entities.template getComponent<LinearVelocity<N>>(objectID);
+		const AngularVelocity<N> angularVelocity = entities.template getComponent<AngularVelocity<N>>(objectID);
+		if (entities.template getComponent<ObjectActivity>(objectID).isCorrectable) {
 			const SimulationOptions<N>& simulationOptions = resources.template getResource<SimulationOptions<N>>();
 			const Distance minAABBExpansion = simulationOptions.collisionAlgorithmOptions.maxCollisionTouchingDistance * Scalar{2};
 			const Time stepInterval = simulationOptions.stepInterval;
@@ -232,55 +232,55 @@ void Simulation<N>::updateObjectBounds(EntityRegistry<N>& registry, const Resour
 	} else {
 		newBoundingBox = {.min{Position<N>::MIN}, .max{Position<N>::MAX}};
 	}
-	registry.template getComponent<ObjectBounds<N>>(objectID).boundingBox = newBoundingBox;
-	registry.template getComponent<BroadphaseID>(objectID) = {};
+	entities.template getComponent<ObjectBounds<N>>(objectID).boundingBox = newBoundingBox;
+	entities.template getComponent<BroadphaseID>(objectID) = {};
 }
 
 template <size_t N>
-void Simulation<N>::updateBroadphase(EntityRegistry<N>& registry, ResourceRegistry<N>& resources) {
+void Simulation<N>::updateBroadphase(EntityRegistry<N>& entities, ResourceRegistry<N>& resources) {
 	if constexpr (N == 2) {
-		detail::updateBroadphase2D(registry, resources);
+		detail::updateBroadphase2D(entities, resources);
 	} else if constexpr (N == 3) {
-		detail::updateBroadphase3D(registry, resources);
+		detail::updateBroadphase3D(entities, resources);
 	}
 }
 
 template <size_t N>
-void Simulation<N>::addGenericJointComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>&, EntityID entityID, Pair<EntityID> objectIDs,
+void Simulation<N>::addGenericJointComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>&, EntityID entityID, Pair<EntityID> objectIDs,
 	const GenericJointOptions<N>& options) {
-	registry.template addComponentIfMissing<JointConnectedObjects>(entityID, objectIDs);
-	registry.template addComponentIfMissing<JointAttachmentOffsets<N>>(entityID, options.attachmentOffsets);
-	registry.template addComponentIfMissing<JointAttachmentOrientations<N>>(entityID, options.attachmentOrientations);
+	entities.template addComponentIfMissing<JointConnectedObjects>(entityID, objectIDs);
+	entities.template addComponentIfMissing<JointAttachmentOffsets<N>>(entityID, options.attachmentOffsets);
+	entities.template addComponentIfMissing<JointAttachmentOrientations<N>>(entityID, options.attachmentOrientations);
 	if (options.linearConstraint) {
-		registry.template addComponentIfMissing<JointLinearConstraint<N>>(entityID, *options.linearConstraint);
-		registry.template addComponentIfMissing<JointLinearConstraintImpulses<N>>(entityID);
+		entities.template addComponentIfMissing<JointLinearConstraint<N>>(entityID, *options.linearConstraint);
+		entities.template addComponentIfMissing<JointLinearConstraintImpulses<N>>(entityID);
 	}
 	if (options.distanceConstraint) {
-		registry.template addComponentIfMissing<JointDistanceConstraint<N>>(entityID, *options.distanceConstraint);
-		registry.template addComponentIfMissing<JointDistanceConstraintImpulses<N>>(entityID);
+		entities.template addComponentIfMissing<JointDistanceConstraint<N>>(entityID, *options.distanceConstraint);
+		entities.template addComponentIfMissing<JointDistanceConstraintImpulses<N>>(entityID);
 	}
 	if constexpr (N == 3) {
 		if (options.coneConstraint) {
-			registry.template addComponentIfMissing<JointConeConstraint3D>(entityID, *options.coneConstraint);
-			registry.template addComponentIfMissing<JointConeConstraintImpulses3D>(entityID);
+			entities.template addComponentIfMissing<JointConeConstraint3D>(entityID, *options.coneConstraint);
+			entities.template addComponentIfMissing<JointConeConstraintImpulses3D>(entityID);
 		}
 		if (options.twistConstraint) {
-			registry.template addComponentIfMissing<JointTwistConstraint3D>(entityID, *options.twistConstraint);
-			registry.template addComponentIfMissing<JointTwistConstraintImpulses3D>(entityID);
+			entities.template addComponentIfMissing<JointTwistConstraint3D>(entityID, *options.twistConstraint);
+			entities.template addComponentIfMissing<JointTwistConstraintImpulses3D>(entityID);
 		}
 	}
 	if (options.angularConstraint) {
-		registry.template addComponentIfMissing<JointAngularConstraint<N>>(entityID, *options.angularConstraint);
-		registry.template addComponentIfMissing<JointAngularConstraintImpulses<N>>(entityID);
+		entities.template addComponentIfMissing<JointAngularConstraint<N>>(entityID, *options.angularConstraint);
+		entities.template addComponentIfMissing<JointAngularConstraintImpulses<N>>(entityID);
 	}
-	registry.template addComponentIfMissing<JointFlags<N>>(entityID, options.flags);
-	registry.template createComponentPool<JointActiveTag>();
+	entities.template addComponentIfMissing<JointFlags<N>>(entityID, options.flags);
+	entities.template createComponentPool<JointActiveTag>();
 }
 
 template <size_t N>
-void Simulation<N>::addWeldComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+void Simulation<N>::addWeldComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 	const WeldOptions<N>& options) {
-	addGenericJointComponents(registry, resources, entityID, objectIDs,
+	addGenericJointComponents(entities, resources, entityID, objectIDs,
 		{
 			.attachmentOffsets = options.attachmentOffsets,
 			.attachmentOrientations = options.attachmentOrientations,
@@ -303,7 +303,7 @@ void Simulation<N>::addWeldComponents(EntityRegistry<N>& registry, const Resourc
 }
 
 template <size_t N>
-void Simulation<N>::addHingeJointComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+void Simulation<N>::addHingeJointComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 	const HingeJointOptions<N>& options) {
 	GenericJointOptions<N> genericJointOptions{
 		.attachmentOffsets = options.attachmentOffsets,
@@ -346,11 +346,11 @@ void Simulation<N>::addHingeJointComponents(EntityRegistry<N>& registry, const R
 			};
 		}
 	}
-	addGenericJointComponents(registry, resources, entityID, objectIDs, genericJointOptions);
+	addGenericJointComponents(entities, resources, entityID, objectIDs, genericJointOptions);
 }
 
 template <size_t N>
-void Simulation<N>::addBallJointComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+void Simulation<N>::addBallJointComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 	const BallJointOptions<N>& options) {
 	GenericJointOptions<N> genericJointOptions{
 		.attachmentOffsets = options.attachmentOffsets,
@@ -393,11 +393,11 @@ void Simulation<N>::addBallJointComponents(EntityRegistry<N>& registry, const Re
 			};
 		}
 	}
-	addGenericJointComponents(registry, resources, entityID, objectIDs, genericJointOptions);
+	addGenericJointComponents(entities, resources, entityID, objectIDs, genericJointOptions);
 }
 
 template <size_t N>
-void Simulation<N>::addPrismaticJointComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+void Simulation<N>::addPrismaticJointComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 	const PrismaticJointOptions<N>& options) {
 	GenericJointOptions<N> genericJointOptions{
 		.attachmentOffsets = options.attachmentOffsets,
@@ -438,11 +438,11 @@ void Simulation<N>::addPrismaticJointComponents(EntityRegistry<N>& registry, con
 			.limitDampingRatio = options.angularLimitDampingRatio,
 		};
 	}
-	addGenericJointComponents(registry, resources, entityID, objectIDs, genericJointOptions);
+	addGenericJointComponents(entities, resources, entityID, objectIDs, genericJointOptions);
 }
 
 template <size_t N>
-void Simulation<N>::addCylinderJointComponents(EntityRegistry<N>& registry, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
+void Simulation<N>::addCylinderJointComponents(EntityRegistry<N>& entities, const ResourceRegistry<N>& resources, EntityID entityID, Pair<EntityID> objectIDs,
 	const CylinderJointOptions<N>& options) {
 	GenericJointOptions<N> genericJointOptions{
 		.attachmentOffsets = options.attachmentOffsets,
@@ -487,26 +487,26 @@ void Simulation<N>::addCylinderJointComponents(EntityRegistry<N>& registry, cons
 			};
 		}
 	}
-	addGenericJointComponents(registry, resources, entityID, objectIDs, genericJointOptions);
+	addGenericJointComponents(entities, resources, entityID, objectIDs, genericJointOptions);
 }
 
 template <size_t N>
-void Simulation<N>::removeJointComponents(EntityRegistry<N>& registry, EntityID entityID) noexcept {
-	registry.template removeComponent<JointConnectedObjects>(entityID);
-	registry.template removeComponent<JointAttachmentOffsets<N>>(entityID);
-	registry.template removeComponent<JointAttachmentOrientations<N>>(entityID);
-	registry.template removeComponent<JointLinearConstraint<N>>(entityID);
-	registry.template removeComponent<JointLinearConstraintImpulses<N>>(entityID);
-	registry.template removeComponent<JointDistanceConstraint<N>>(entityID);
-	registry.template removeComponent<JointDistanceConstraintImpulses<N>>(entityID);
-	registry.template removeComponent<JointConeConstraint3D>(entityID);
-	registry.template removeComponent<JointConeConstraintImpulses3D>(entityID);
-	registry.template removeComponent<JointTwistConstraint3D>(entityID);
-	registry.template removeComponent<JointTwistConstraintImpulses3D>(entityID);
-	registry.template removeComponent<JointAngularConstraint<N>>(entityID);
-	registry.template removeComponent<JointAngularConstraintImpulses<N>>(entityID);
-	registry.template removeComponent<JointFlags<N>>(entityID);
-	registry.template removeComponent<JointActiveTag>(entityID);
+void Simulation<N>::removeJointComponents(EntityRegistry<N>& entities, EntityID entityID) noexcept {
+	entities.template removeComponent<JointConnectedObjects>(entityID);
+	entities.template removeComponent<JointAttachmentOffsets<N>>(entityID);
+	entities.template removeComponent<JointAttachmentOrientations<N>>(entityID);
+	entities.template removeComponent<JointLinearConstraint<N>>(entityID);
+	entities.template removeComponent<JointLinearConstraintImpulses<N>>(entityID);
+	entities.template removeComponent<JointDistanceConstraint<N>>(entityID);
+	entities.template removeComponent<JointDistanceConstraintImpulses<N>>(entityID);
+	entities.template removeComponent<JointConeConstraint3D>(entityID);
+	entities.template removeComponent<JointConeConstraintImpulses3D>(entityID);
+	entities.template removeComponent<JointTwistConstraint3D>(entityID);
+	entities.template removeComponent<JointTwistConstraintImpulses3D>(entityID);
+	entities.template removeComponent<JointAngularConstraint<N>>(entityID);
+	entities.template removeComponent<JointAngularConstraintImpulses<N>>(entityID);
+	entities.template removeComponent<JointFlags<N>>(entityID);
+	entities.template removeComponent<JointActiveTag>(entityID);
 }
 
 template <size_t N>
@@ -537,7 +537,7 @@ void Simulation<N>::scheduleCollisionDetection(Scheduler<N>& scheduler, const Si
 }
 
 template <size_t N>
-void Simulation<N>::drawDebugVisualization([[maybe_unused]] DebugVisualization<N>& debugVisualization, [[maybe_unused]] const EntityRegistry<N>& registry,
+void Simulation<N>::drawDebugVisualization([[maybe_unused]] DebugVisualization<N>& debugVisualization, [[maybe_unused]] const EntityRegistry<N>& entities,
 	[[maybe_unused]] const ResourceRegistry<N>& resources) {
 #ifdef GREM_PHYSICS_USE_DEBUG_VISUALIZATION
 	// Draw broadphase.
@@ -550,21 +550,21 @@ void Simulation<N>::drawDebugVisualization([[maybe_unused]] DebugVisualization<N
 	const Contacts<N>& contacts = resources.template getResource<Contacts<N>>();
 	for (const auto& [objectIDs, contact] : contacts) {
 		const auto [objectIDA, objectIDB] = objectIDs;
-		if (!registry.template hasComponent<Position<N>>(objectIDA) || !registry.template hasComponent<Collider<N>>(objectIDA) ||
-			!registry.template hasComponent<Position<N>>(objectIDB) || !registry.template hasComponent<Collider<N>>(objectIDB)) {
+		if (!entities.template hasComponent<Position<N>>(objectIDA) || !entities.template hasComponent<Collider<N>>(objectIDA) ||
+			!entities.template hasComponent<Position<N>>(objectIDB) || !entities.template hasComponent<Collider<N>>(objectIDB)) {
 			continue;
 		}
 
-		const Position<N> positionA = registry.template getComponent<Position<N>>(objectIDA);
-		const Position<N> positionB = registry.template getComponent<Position<N>>(objectIDB);
-		if (registry.template getComponent<Collider<N>>(objectIDA).shape.template is<InfiniteHalfSpaceShape<N>>() ||
-			registry.template getComponent<Collider<N>>(objectIDB).shape.template is<InfiniteHalfSpaceShape<N>>()) {
+		const Position<N> positionA = entities.template getComponent<Position<N>>(objectIDA);
+		const Position<N> positionB = entities.template getComponent<Position<N>>(objectIDB);
+		if (entities.template getComponent<Collider<N>>(objectIDA).shape.template is<InfiniteHalfSpaceShape<N>>() ||
+			entities.template getComponent<Collider<N>>(objectIDB).shape.template is<InfiniteHalfSpaceShape<N>>()) {
 			continue;
 		}
 
 		if constexpr (N == 3) {
-			if (registry.template getComponent<Collider<N>>(objectIDA).shape.template is<InfinitePlaneShape3D>() ||
-				registry.template getComponent<Collider<N>>(objectIDB).shape.template is<InfinitePlaneShape3D>()) {
+			if (entities.template getComponent<Collider<N>>(objectIDA).shape.template is<InfinitePlaneShape3D>() ||
+				entities.template getComponent<Collider<N>>(objectIDB).shape.template is<InfinitePlaneShape3D>()) {
 				continue;
 			}
 		}
@@ -589,15 +589,15 @@ void Simulation<N>::drawDebugVisualization([[maybe_unused]] DebugVisualization<N
 	for (const detail::ContactIndex contactIndex : activeContacts) {
 		const auto& [objectIDs, contact] = contacts.getAtIndex(contactIndex);
 		const auto [objectIDA, objectIDB] = objectIDs;
-		if (!registry.template hasComponent<Position<N>>(objectIDA) || !registry.template hasComponent<Position<N>>(objectIDB)) {
+		if (!entities.template hasComponent<Position<N>>(objectIDA) || !entities.template hasComponent<Position<N>>(objectIDB)) {
 			continue;
 		}
 
 		for (const ContactManifold<N>& manifold : contact.manifolds) {
 			const Direction<N> normal = manifold.normal;
 			for (const ContactPoint<N>& point : manifold.points) {
-				const Position<N> positionA = registry.template getComponent<Position<N>>(objectIDA);
-				const Position<N> positionB = registry.template getComponent<Position<N>>(objectIDB);
+				const Position<N> positionA = entities.template getComponent<Position<N>>(objectIDA);
+				const Position<N> positionB = entities.template getComponent<Position<N>>(objectIDB);
 				const Position<N> pointA = positionA + point.offsets.first;
 				const Position<N> pointB = positionB + point.offsets.second;
 				debugVisualization.drawWorldPoint(pointA, Color::LIME);
@@ -624,7 +624,7 @@ void Simulation<N>::drawDebugVisualization([[maybe_unused]] DebugVisualization<N
 	// Draw bounding boxes.
 	const CollisionAlgorithmOptions<N>& collisionAlgorithmOptions = resources.template getResource<SimulationOptions<N>>().collisionAlgorithmOptions;
 	for (auto&& [objectID, bounds, collider, position, orientation, scale] :
-		registry.template getEntities<const ObjectBounds<N>, const Collider<N>, const Position<N>, const Orientation<N>, const Scale<N>>()) {
+		entities.template getEntities<const ObjectBounds<N>, const Collider<N>, const Position<N>, const Orientation<N>, const Scale<N>>()) {
 		if (const LocallyTransformedShape<N>* const locallyTransformedShape = collider.shape.template get_if<LocallyTransformedShape<N>>()) {
 			const Transformation<N> transformation = translateRotateScale(position, orientation, scale);
 			const LocalTransformation<N> localTransformation =
@@ -632,7 +632,7 @@ void Simulation<N>::drawDebugVisualization([[maybe_unused]] DebugVisualization<N
 			const Transformation<N> globalTransformation = transformation * localTransformation;
 			if (const Optional<Box<N>> boundingBox = locallyTransformedShape->shape->getBoundingBox(globalTransformation)) {
 				debugVisualization.drawWorldAABBWireframe(boundingBox->getExpanded(collisionAlgorithmOptions.maxCollisionTouchingDistance),
-					((registry.template hasComponent<ObjectActiveTag>(objectID)) ? Color::BLUE : Color::DIM_GRAY) * Color::fromLinear(0.7f));
+					((entities.template hasComponent<ObjectActiveTag>(objectID)) ? Color::BLUE : Color::DIM_GRAY) * Color::fromLinear(0.7f));
 			}
 		} else if (const CompoundColliderShape<N>* const compoundColliderShape = collider.shape.template get_if<CompoundColliderShape<N>>()) {
 			for (const SubCollider<N>& subCollider : compoundColliderShape->getSubColliders()) {
@@ -641,15 +641,15 @@ void Simulation<N>::drawDebugVisualization([[maybe_unused]] DebugVisualization<N
 				const Transformation<N> globalTransformation = transformation * localTransformation;
 				if (const Optional<Box<N>> boundingBox = subCollider.collider.shape.getBoundingBox(globalTransformation)) {
 					debugVisualization.drawWorldAABBWireframe(boundingBox->getExpanded(collisionAlgorithmOptions.maxCollisionTouchingDistance),
-						((registry.template hasComponent<ObjectActiveTag>(objectID)) ? Color::BLUE : Color::DIM_GRAY) * Color::fromLinear(0.7f));
+						((entities.template hasComponent<ObjectActiveTag>(objectID)) ? Color::BLUE : Color::DIM_GRAY) * Color::fromLinear(0.7f));
 				}
 			}
 		}
-		debugVisualization.drawWorldAABBWireframe(bounds.boundingBox, (registry.template hasComponent<ObjectActiveTag>(objectID)) ? Color::BLUE : Color::DIM_GRAY);
+		debugVisualization.drawWorldAABBWireframe(bounds.boundingBox, (entities.template hasComponent<ObjectActiveTag>(objectID)) ? Color::BLUE : Color::DIM_GRAY);
 	}
 
 	// Draw velocities.
-	for (auto&& [objectID, position, linearVelocity] : registry.template getEntities<const Position<N>, const LinearVelocity<N>>()) {
+	for (auto&& [objectID, position, linearVelocity] : entities.template getEntities<const Position<N>, const LinearVelocity<N>>()) {
 		debugVisualization.drawWorldVector(position, linearVelocity / LinearVelocity<N>::UNIT, Color::RED, Scalar{2.5}, Scalar{2});
 	}
 #endif
@@ -665,14 +665,14 @@ Simulation<N>::Simulation(const SimulationOptions<N>& options, const ScheduleSte
 
 template <size_t N>
 Simulation<N>::Simulation(const SimulationOptions<N>& options,
-	FunctionView<Schedule<N>(EntityRegistry<N>& registry, ResourceRegistry<N>& resources, const SimulationOptions<N>& simulationOptions)> scheduleStep) {
+	FunctionView<Schedule<N>(EntityRegistry<N>& entities, ResourceRegistry<N>& resources, const SimulationOptions<N>& simulationOptions)> scheduleStep) {
 	addRequiredResources(resources, options);
-	stepSchedule = scheduleStep(registry, resources, options); // NOLINT(cppcoreguidelines-prefer-member-initializer)
+	stepSchedule = scheduleStep(entities, resources, options); // NOLINT(cppcoreguidelines-prefer-member-initializer)
 }
 
 template <size_t N>
 void Simulation<N>::step(execution::Executor& executor) {
-	executor.executeSchedule(stepSchedule, registry, resources);
+	executor.executeSchedule(stepSchedule, entities, resources);
 }
 
 template <size_t N>

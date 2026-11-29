@@ -18,11 +18,11 @@ Optional<Event> PlayerAssociatedWorldSpaceSoundPlayedEvent::filter(const GameSta
 }
 
 Optional<Event> EntityParentedSoundPlayedEvent::filter(const GameState& gameState, PlayerID playerID) const {
-	const EntityRegistry& registry = gameState.getRegistry();
+	const EntityRegistry& entities = gameState.getEntities();
 	const ResourceRegistry& resources = gameState.getResources();
 
 	if (resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, [&](EntityID entityID) -> bool {
-			if (const SynchronizedEntityID* const synchronizedEntityID = registry.findComponent<SynchronizedEntityID>(entityID)) {
+			if (const SynchronizedEntityID* const synchronizedEntityID = entities.findComponent<SynchronizedEntityID>(entityID)) {
 				if (emitter == *synchronizedEntityID) {
 					return true;
 				}

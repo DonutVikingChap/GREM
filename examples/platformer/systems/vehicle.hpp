@@ -14,8 +14,8 @@ extern System* const vehicleSystem;
 void createVehicle(phys::EntityBuilder3D& entity, phys::ResourceRegistry3D& resources, phys::Position3D position, phys::Orientation3D orientation, phys::Scale3D scale,
 	const String& typeName);
 
-void enterVehicle(phys::EntityRegistry3D& registry, phys::EntityID occupantEntityID, phys::EntityID vehicleEntityID);
-void exitVehicle(phys::EntityRegistry3D& registry, phys::EntityID occupantEntityID);
+void enterVehicle(phys::EntityRegistry3D& entities, phys::EntityID occupantEntityID, phys::EntityID vehicleEntityID);
+void exitVehicle(phys::EntityRegistry3D& entities, phys::EntityID occupantEntityID);
 
 // Components:
 

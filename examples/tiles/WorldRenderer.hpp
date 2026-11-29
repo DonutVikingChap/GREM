@@ -43,7 +43,7 @@ public:
 		float interpolationAlpha) {
 		GREM_PROFILE_FUNCTION();
 
-		const exec::Entities<const World::Position, const World::PreviousPosition, const World::Sprite> entities = world.registry;
+		const exec::Entities<const World::Position, const World::PreviousPosition, const World::Sprite> spriteEntities = world.entities;
 		const Schema& schema = world.resources.getResource<Schema>();
 		Map& map = world.resources.getResource<Map>();
 
@@ -168,8 +168,8 @@ public:
 
 		objectInstances.clear();
 		map.forEachEntityInRegion(visibleEntityRegion, [&](exec::EntityID id) -> void {
-			if (entities.containsEntity(id)) {
-				const auto& [entityID, newPosition, oldPosition, sprite] = entities[id];
+			if (spriteEntities.containsEntity(id)) {
+				const auto& [entityID, newPosition, oldPosition, sprite] = spriteEntities[id];
 				if (const auto itBrush = schema.brushes.find(sprite.brushID); itBrush != schema.brushes.end()) {
 					const Coordinates2D coordinates = mix(oldPosition.coordinates, newPosition.coordinates, interpolationAlpha);
 					objectInstances.push_back({
@@ -190,8 +190,8 @@ public:
 			TilemapLayer& tilemapLayer = tilemapLayers[layer];
 			const Extent2D chunkIndicesExtents =
 				(tilemapLayer.chunkIndicesBounds)
-					? Extent2D::from(u32vec2{u32vec2{tilemapLayer.chunkIndicesBounds->max} - u32vec2{tilemapLayer.chunkIndicesBounds->min} + u32vec2{1}})
-					: Extent2D{1, 1};
+			        ? Extent2D::from(u32vec2{u32vec2{tilemapLayer.chunkIndicesBounds->max} - u32vec2{tilemapLayer.chunkIndicesBounds->min} + u32vec2{1}})
+			        : Extent2D{1, 1};
 			tilemapLayer.chunkTextureIndexTexture.pasteImage(chunkIndicesExtents, tilemapLayer.chunkTextureIndices.data());
 			tilemapShaderParameterBuffer.upload({
 				.tilemapChunkTextures = (tilemapLayer.nextChunkTextureIndex == 0) ? dummyChunkTextures : tilemapLayer.chunkTextures,

@@ -263,7 +263,7 @@ using Clients = OrderedMap<net::Endpoint, Client>;
 void runTick(GameState& gameState, Clients& clients) {
 	GREM_PROFILE_FUNCTION();
 
-	const EntityRegistry& registry = gameState.getRegistry();
+	const EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 	Events& events = resources.getResource<Events>();
 	const TickIndex tickIndex = resources.getResource<TickIndex>();
@@ -279,8 +279,8 @@ void runTick(GameState& gameState, Clients& clients) {
 		tickCommand.runSubtick(gameState, client.player->playerID, client.player->snapshots, client.player->snapshots, Duration{}, tickInterval);
 		tickCommand.endTick(gameState, client.player->playerID);
 
-		resources.getResource<SynchronizedEntityMap>().removeDestroyedEntities(registry);
-		resources.getResource<PlayerEntityMap>().update(registry);
+		resources.getResource<SynchronizedEntityMap>().removeDestroyedEntities(entities);
+		resources.getResource<PlayerEntityMap>().update(entities);
 	}
 
 	if (!resources.getResource<SessionState>().flags.contains(SessionState::PAUSED)) {
@@ -288,8 +288,8 @@ void runTick(GameState& gameState, Clients& clients) {
 	}
 	++resources.getResource<TickIndex>();
 
-	resources.getResource<SynchronizedEntityMap>().removeDestroyedEntities(registry);
-	resources.getResource<PlayerEntityMap>().update(registry);
+	resources.getResource<SynchronizedEntityMap>().removeDestroyedEntities(entities);
+	resources.getResource<PlayerEntityMap>().update(entities);
 
 	for (auto&& [endpoint, client] : clients) {
 		if (!client.player) {
@@ -328,7 +328,7 @@ public:
 		, maxSendSkipTicks(options.maxSendSkipTicks)
 		, mapLoadGracePeriod(options.mapLoadGracePeriod)
 		, mapLoadTimeout(options.mapLoadTimeout) {
-		EntityRegistry& registry = gameState.getRegistry();
+		EntityRegistry& entities = gameState.getEntities();
 		ResourceRegistry& resources = gameState.getResources();
 		resources.addExternalResource<Schema>(&schema);
 		resources.addSharedResource<EntityCallbacks>();
@@ -344,7 +344,7 @@ public:
 		schema.extend(filesystem.readInputFileString(this->schemaFilepath), this->schemaFilepath, &filesystem, &visitedFilepaths);
 
 		gameState.setState({SystemsLayerType{"SESSION"}, SystemsLayerType{"SIMULATION"}});
-		loadMap(registry, resources, this->mapFilepath);
+		loadMap(entities, resources, this->mapFilepath);
 
 		playerPrefab = assetCache.getPrefab(schema, schema.getPlayerPrefabFilepath()); // NOLINT(cppcoreguidelines-prefer-member-initializer)
 
@@ -402,7 +402,7 @@ public:
 
 		if (physicsDebugVisualization) {
 			physicsDebugVisualization->clear();
-			phys::Simulation3D::drawDebugVisualization(*physicsDebugVisualization, gameState.getRegistry(), gameState.getResources());
+			phys::Simulation3D::drawDebugVisualization(*physicsDebugVisualization, gameState.getEntities(), gameState.getResources());
 		}
 
 		writeOutgoingMessages();
@@ -465,7 +465,7 @@ private:
 			}
 		}
 
-		EntityRegistry& registry = gameState.getRegistry();
+		EntityRegistry& entities = gameState.getEntities();
 		ResourceRegistry& resources = gameState.getResources();
 
 		const TickIndex tickIndex = resources.getResource<TickIndex>();
@@ -509,14 +509,14 @@ private:
 
 		const auto [playerEntityID, playerSynchronizedEntityID] =
 			playerPrefab
-				->spawn(registry, resources, EntityID::Flags{},
+				->spawn(entities, resources, EntityID::Flags{},
 					ComponentInitializers{
 						PlayerID{client.player->playerID},
 						LocalPlayerID{message.localPlayerID},
 					},
 					position)
 				.front();
-		if (Aim* const aim = registry.findComponent<Aim>(playerEntityID)) {
+		if (Aim* const aim = entities.findComponent<Aim>(playerEntityID)) {
 			aim->angles = aimAngles;
 		}
 		if (firstJoin) {
@@ -810,7 +810,7 @@ private:
 	void removePlayer(Client& client) {
 		GREM_ASSERT(client.player);
 
-		EntityRegistry& registry = gameState.getRegistry();
+		EntityRegistry& entities = gameState.getEntities();
 		ResourceRegistry& resources = gameState.getResources();
 
 		SynchronizedEntityMap& synchronizedEntityMap = resources.getResource<SynchronizedEntityMap>();
@@ -825,10 +825,10 @@ private:
 			}
 		}
 		playerEntityMap.forEachPlayerEntity(client.player->playerID, [&](EntityID entityID) -> void {
-			if (const SynchronizedEntityID* const synchronizedEntityID = registry.findComponent<SynchronizedEntityID>(entityID)) {
+			if (const SynchronizedEntityID* const synchronizedEntityID = entities.findComponent<SynchronizedEntityID>(entityID)) {
 				synchronizedEntityMap.synchronizedEntityMappings.erase(*synchronizedEntityID);
 			}
-			registry.destroyEntity(entityID);
+			entities.destroyEntity(entityID);
 		});
 		playerEntityMap.playerEntityIDs.erase(client.player->playerID);
 		client.player.reset();
@@ -837,7 +837,7 @@ private:
 	void removeLocalPlayer(Client& client, LocalPlayerID localPlayerID) {
 		GREM_ASSERT(client.player);
 
-		EntityRegistry& registry = gameState.getRegistry();
+		EntityRegistry& entities = gameState.getEntities();
 		ResourceRegistry& resources = gameState.getResources();
 
 		SynchronizedEntityMap& synchronizedEntityMap = resources.getResource<SynchronizedEntityMap>();
@@ -856,10 +856,10 @@ private:
 		size_t count = static_cast<size_t>(last - it);
 		while (count-- > 0) {
 			if (it->first == client.player->playerID && it->second.first == localPlayerID) {
-				if (const SynchronizedEntityID* const synchronizedEntityID = registry.findComponent<SynchronizedEntityID>(it->second.second)) {
+				if (const SynchronizedEntityID* const synchronizedEntityID = entities.findComponent<SynchronizedEntityID>(it->second.second)) {
 					synchronizedEntityMap.synchronizedEntityMappings.erase(*synchronizedEntityID);
 				}
-				registry.destroyEntity(it->second.second);
+				entities.destroyEntity(it->second.second);
 				it = playerEntityMap.playerEntityIDs.erase(it);
 			} else {
 				++it;

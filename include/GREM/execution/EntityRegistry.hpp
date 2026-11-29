@@ -1741,8 +1741,8 @@ public:
 		                 : iterator{nullptr, nullptr, nullptr, nullptr, 0};
 #else
 		return (storage)
-		           ? iterator{storage->entityIDs.data(), static_cast<Component*>(storage->array), storage->indices.data(), storage->array, storage->indices.size(), validGeneration}
-		           : iterator{nullptr, nullptr, nullptr, nullptr, 0, validGeneration};
+				   ? iterator{storage->entityIDs.data(), static_cast<Component*>(storage->array), storage->indices.data(), storage->array, storage->indices.size(), validGeneration}
+				   : iterator{nullptr, nullptr, nullptr, nullptr, 0, validGeneration};
 #endif
 	}
 
@@ -2035,11 +2035,11 @@ public:
 	/**
 	 * Construct an entity builder.
 	 *
-	 * \param registry entity registry containing the entity being built.
+	 * \param entities entity registry containing the entity being built.
 	 * \param entityID entity handle of the entity being built.
 	 */
-	[[nodiscard]] GREM_ALWAYS_INLINE constexpr EntityBuilder(EntReg& registry, EntityID entityID) noexcept
-		: registry(registry)
+	[[nodiscard]] GREM_ALWAYS_INLINE constexpr EntityBuilder(EntReg& entities, EntityID entityID) noexcept
+		: entities(entities)
 		, entityID(entityID) {}
 
 	/** Destructor. */
@@ -2050,7 +2050,7 @@ public:
 
 	/** Move constructor. */
 	EntityBuilder(EntityBuilder&& other) noexcept
-		: registry(other.registry)
+		: entities(other.entities)
 		, entityID(std::exchange(other.entityID, {})) {}
 
 	/** Copying an entity builder is not allowed. */
@@ -2076,7 +2076,7 @@ public:
 	 * \return a reference to the underlying entity registry.
 	 */
 	[[nodiscard]] GREM_ALWAYS_INLINE EntReg& getRegistry() noexcept {
-		return registry;
+		return entities;
 	}
 
 	/**
@@ -2085,7 +2085,7 @@ public:
 	 * \return a read-only reference to the underlying entity registry.
 	 */
 	[[nodiscard]] GREM_ALWAYS_INLINE const EntReg& getRegistry() const noexcept {
-		return registry;
+		return entities;
 	}
 
 	/**
@@ -2295,7 +2295,7 @@ public:
 	}
 
 private:
-	EntReg& registry;
+	EntReg& entities;
 	EntityID entityID;
 };
 
@@ -3275,7 +3275,7 @@ public:
 	 *
 	 * \remark Example usage:
 	 *         ```cpp
-	 *         for (auto&& [entityID, a, b] : registry.getEntities<A, const B, Exclude<C>>()) {
+	 *         for (auto&& [entityID, a, b] : entities.getEntities<A, const B, Exclude<C>>()) {
 	 *             // ...
 	 *         }
 	 *         ```
@@ -3303,7 +3303,7 @@ public:
 	 *
 	 * \remark Example usage:
 	 *         ```cpp
-	 *         for (auto&& [entityID, a, b] : registry.getEntities<const A, const B, Exclude<C>>()) {
+	 *         for (auto&& [entityID, a, b] : entities.getEntities<const A, const B, Exclude<C>>()) {
 	 *             // ...
 	 *         }
 	 *         ```
@@ -3363,7 +3363,7 @@ public:
 	 * \remark Example usage:
 	 *         ```cpp
 	 *         myParallelFor(chunkCount, [&](size_t chunkIndex) {
-	 *             for (auto&& [entityID, a, b] : registry.getEntitiesChunk<A, const B, Exclude<C>>(chunkIndex, chunkCount)) {
+	 *             for (auto&& [entityID, a, b] : entities.getEntitiesChunk<A, const B, Exclude<C>>(chunkIndex, chunkCount)) {
 	 *                 // ...
 	 *             }
 	 *         });
@@ -3398,7 +3398,7 @@ public:
 	 * \remark Example usage:
 	 *         ```cpp
 	 *         myParallelFor(chunkCount, [&](size_t chunkIndex) {
-	 *             for (auto&& [entityID, a, b] : registry.getEntitiesChunk<const A, const B, Exclude<C>>(chunkIndex, chunkCount)) {
+	 *             for (auto&& [entityID, a, b] : entities.getEntitiesChunk<const A, const B, Exclude<C>>(chunkIndex, chunkCount)) {
 	 *                 // ...
 	 *             }
 	 *         });
@@ -3674,85 +3674,85 @@ private:
 template <typename EntReg>
 inline EntityBuilder<EntReg>::~EntityBuilder() {
 	if (entityID) {
-		registry.destroyEntity(entityID);
+		entities.destroyEntity(entityID);
 	}
 }
 
 template <typename EntReg>
 inline EntityID EntityBuilder<EntReg>::setEntityFlags(EntityID::Flags newFlags) {
-	entityID = registry.setEntityFlags(entityID, newFlags);
+	entityID = entities.setEntityFlags(entityID, newFlags);
 	return entityID;
 }
 
 template <typename EntReg>
 template <component T, typename... Args>
 inline T& EntityBuilder<EntReg>::addComponent(Args&&... args) {
-	return registry.template addComponent<T>(entityID, std::forward<Args>(args)...);
+	return entities.template addComponent<T>(entityID, std::forward<Args>(args)...);
 }
 
 template <typename EntReg>
 template <component T, typename... Args>
 inline T* EntityBuilder<EntReg>::addComponentIfMissing(Args&&... args) {
-	return registry.template addComponentIfMissing<T>(entityID, std::forward<Args>(args)...);
+	return entities.template addComponentIfMissing<T>(entityID, std::forward<Args>(args)...);
 }
 
 template <typename EntReg>
 template <component T>
 inline T& EntityBuilder<EntReg>::addOrAssignComponent(T&& value) {
-	return registry.template addOrAssignComponent<std::decay_t<T>>(entityID, std::forward<T>(value));
+	return entities.template addOrAssignComponent<std::decay_t<T>>(entityID, std::forward<T>(value));
 }
 
 template <typename EntReg>
 template <component T>
 inline T& EntityBuilder<EntReg>::addOrAssignComponent(const T& value) {
-	return registry.template addOrAssignComponent<T>(entityID, value);
+	return entities.template addOrAssignComponent<T>(entityID, value);
 }
 
 template <typename EntReg>
 template <component T>
 inline bool EntityBuilder<EntReg>::removeComponent() noexcept {
-	return registry.template removeComponent<T>(entityID);
+	return entities.template removeComponent<T>(entityID);
 }
 
 template <typename EntReg>
 inline bool EntityBuilder<EntReg>::removeAllComponents() noexcept {
-	return registry.removeAllComponents(entityID);
+	return entities.removeAllComponents(entityID);
 }
 
 template <typename EntReg>
 template <component T>
 inline bool EntityBuilder<EntReg>::hasComponent() const noexcept {
-	return registry.template hasComponent<T>(entityID);
+	return entities.template hasComponent<T>(entityID);
 }
 
 template <typename EntReg>
 template <component T>
 inline T& EntityBuilder<EntReg>::getComponent() {
-	return registry.template getComponent<T>(entityID);
+	return entities.template getComponent<T>(entityID);
 }
 
 template <typename EntReg>
 template <component T>
 inline const T& EntityBuilder<EntReg>::getComponent() const {
-	return registry.template getComponent<T>(entityID);
+	return entities.template getComponent<T>(entityID);
 }
 
 template <typename EntReg>
 template <component T, typename U>
 inline T EntityBuilder<EntReg>::getComponentOr(U&& defaultValue) const {
-	return registry.template getComponentOr<T>(entityID, std::forward<U>(defaultValue));
+	return entities.template getComponentOr<T>(entityID, std::forward<U>(defaultValue));
 }
 
 template <typename EntReg>
 template <component T>
 inline T* EntityBuilder<EntReg>::findComponent() noexcept {
-	return registry.template findComponent<T>(entityID);
+	return entities.template findComponent<T>(entityID);
 }
 
 template <typename EntReg>
 template <component T>
 inline const T* EntityBuilder<EntReg>::findComponent() const noexcept {
-	return registry.template findComponent<T>(entityID);
+	return entities.template findComponent<T>(entityID);
 }
 
 } // namespace grem::execution

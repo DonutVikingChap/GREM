@@ -146,8 +146,8 @@ public:
 					entity.getInterpolatedComponentWithMargin<phys::Position3D>(SnapshotInterpolationView::TELEPORTATION_MARGIN) + entity.getInterpolatedAttribute<&Aim::offset>();
 				phys::PitchYaw displayAimAngles = entity.getInterpolatedAttribute<&Aim::angles>();
 				if (entity.hasComponent<PlayerID>() && entity.getNewComponent<PlayerID>() == worldView.playerID) {
-					const EntityID subtickEntityID = worldView.subtickResources.getResource<SynchronizedEntityMap>().findEntity(worldView.subtickRegistry, synchronizedEntityID);
-					if (const LocalPlayerPerspective* const localPlayerPerspective = worldView.subtickRegistry.findComponent<LocalPlayerPerspective>(subtickEntityID)) {
+					const EntityID subtickEntityID = worldView.subtickResources.getResource<SynchronizedEntityMap>().findEntity(worldView.subtickEntities, synchronizedEntityID);
+					if (const LocalPlayerPerspective* const localPlayerPerspective = worldView.subtickEntities.findComponent<LocalPlayerPerspective>(subtickEntityID)) {
 						displayAimAngles = localPlayerPerspective->aimAngles;
 					}
 				}

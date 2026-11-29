@@ -76,19 +76,19 @@ struct LevelProp {
 
 // Systems:
 
-void enforceLevelBounds(phys::EntityRegistry3D& registry, LevelObjectsOutOfBounds& objectsOutOfBounds, const Level& level, const phys::ResourceRegistry3D& resources) {
+void enforceLevelBounds(phys::EntityRegistry3D& entities, LevelObjectsOutOfBounds& objectsOutOfBounds, const Level& level, const phys::ResourceRegistry3D& resources) {
 	objectsOutOfBounds.clear();
-	for (auto&& [entityID, position, previousPosition] : registry.getEntities<const phys::Position3D, const ObjectPreviousPosition>()) {
+	for (auto&& [entityID, position, previousPosition] : entities.getEntities<const phys::Position3D, const ObjectPreviousPosition>()) {
 		if (!level.bounds.contains(position)) {
 			objectsOutOfBounds.push_back(entityID);
 		}
 	}
 
 	for (const phys::EntityID entityID : objectsOutOfBounds) {
-		if (registry.hasComponent<PlayerTag>(entityID)) {
-			teleportPlayer(registry, resources, entityID, level.playerSpawnPositionAndAngles.first, level.playerSpawnPositionAndAngles.second, phys::LinearVelocity3D{});
+		if (entities.hasComponent<PlayerTag>(entityID)) {
+			teleportPlayer(entities, resources, entityID, level.playerSpawnPositionAndAngles.first, level.playerSpawnPositionAndAngles.second, phys::LinearVelocity3D{});
 		} else {
-			registry.destroyEntity(entityID);
+			entities.destroyEntity(entityID);
 		}
 	}
 }
@@ -134,7 +134,7 @@ struct LevelSystem final : System {
 
 System* const levelSystem = &levelSystemImplementation;
 
-void loadLevel(phys::EntityRegistry3D& registry, phys::ResourceRegistry3D& resources, gfx::Device& device, gfx::Renderer3D& renderer3D, const Filesystem& filesystem,
+void loadLevel(phys::EntityRegistry3D& entities, phys::ResourceRegistry3D& resources, gfx::Device& device, gfx::Renderer3D& renderer3D, const Filesystem& filesystem,
 	CStringView filepath) {
 	GREM_PROFILE_FUNCTION();
 
@@ -369,7 +369,7 @@ void loadLevel(phys::EntityRegistry3D& registry, phys::ResourceRegistry3D& resou
 		}
 	}
 
-	ArrayList<phys::EntityBuilder3D> entities{};
+	ArrayList<phys::EntityBuilder3D> entityBuilders{};
 	{
 		res::Model::Transformation levelGeometryBindPoseTransformation{};
 		levelGeometryBindPoseTransformation.assign(mat4{1.0f}, levelGeometryModel.bindPose.localJoints, levelGeometryModel.bindPose.localMorphTargetWeights,
@@ -407,8 +407,8 @@ void loadLevel(phys::EntityRegistry3D& registry, phys::ResourceRegistry3D& resou
 				material = it->second;
 			}
 
-			const phys::EntityBuilder3D& entity = entities.emplace_back(registry.createEntity());
-			phys::Simulation3D::addObjectComponents(registry, resources, entity.getEntityID(),
+			const phys::EntityBuilder3D& entity = entityBuilders.emplace_back(entities.createEntity());
+			phys::Simulation3D::addObjectComponents(entities, resources, entity.getEntityID(),
 				phys::ObjectOptions3D{
 					.position = translation * phys::METERS,
 					.orientation = rotation,
@@ -449,8 +449,8 @@ void loadLevel(phys::EntityRegistry3D& registry, phys::ResourceRegistry3D& resou
 		const res::Model::TransformationReference transformation{.jointMatrices = jointMatrices, .jointsVisible = jointsVisible, .morphTargetWeights = morphTargetWeights};
 		transformation.pose(model.model.getBindPose().localJoints, model.model.getBindPose().localMorphTargetWeights, model.model.getJointParentIndices());
 
-		phys::EntityBuilder3D& entity = entities.emplace_back(registry.createEntity());
-		phys::Simulation3D::addObjectComponents(registry, resources, entity.getEntityID(),
+		phys::EntityBuilder3D& entity = entityBuilders.emplace_back(entities.createEntity());
+		phys::Simulation3D::addObjectComponents(entities, resources, entity.getEntityID(),
 			phys::ObjectOptions3D{
 				.position = propJSON.position,
 				.orientation = propJSON.orientation,
@@ -481,7 +481,7 @@ void loadLevel(phys::EntityRegistry3D& registry, phys::ResourceRegistry3D& resou
 		if (physicsObject.centerOfMass != 0) {
 			shape = phys::LocallyTransformedShape3D{SharedPointer<phys::Shape3D>::create(std::move(shape)), -physicsObject.centerOfMass, {}, phys::Scale3D{1_x}};
 		}
-		phys::EntityBuilder3D& entity = entities.emplace_back(registry.createEntity());
+		phys::EntityBuilder3D& entity = entityBuilders.emplace_back(entities.createEntity());
 		createObject(entity, resources, model.model,
 			phys::ObjectOptions3D{
 				.position = physicsObject.position,
@@ -507,32 +507,32 @@ void loadLevel(phys::EntityRegistry3D& registry, phys::ResourceRegistry3D& resou
 					.restitutionCombine = physicsObject.restitutionCombine,
 				},
 			});
-		registry.getComponent<ObjectModelInstance>(entity.getEntityID()).localTransformation = translate(-physicsObject.centerOfMass);
+		entities.getComponent<ObjectModelInstance>(entity.getEntityID()).localTransformation = translate(-physicsObject.centerOfMass);
 	}
 
 	for (const LevelJSON::Vehicle& vehicle : levelJSON.vehicles) {
-		phys::EntityBuilder3D& entity = entities.emplace_back(registry.createEntity());
+		phys::EntityBuilder3D& entity = entityBuilders.emplace_back(entities.createEntity());
 		createVehicle(entity, resources, vehicle.position, vehicle.orientation, vehicle.scale, vehicle.vehicleType);
 	}
 
 	for (const phys::Position3D collectiblePosition : levelJSON.collectibles) {
-		phys::EntityBuilder3D& entity = entities.emplace_back(registry.createEntity());
+		phys::EntityBuilder3D& entity = entityBuilders.emplace_back(entities.createEntity());
 		createCollectible(entity, resources, collectiblePosition);
 	}
 
-	level.entityIDs.reserve(entities.size());
+	level.entityIDs.reserve(entityBuilders.size());
 
 	Level* output = resources.addResourceIfMissing<Level>(std::move(level));
 	if (!output) {
 		output = &resources.getResource<Level>();
 		for (const phys::EntityID entityID : output->entityIDs) {
-			registry.destroyEntity(entityID);
+			entities.destroyEntity(entityID);
 		}
-		resetAllPlayerCollectibles(registry);
+		resetAllPlayerCollectibles(entities);
 		*output = std::move(level);
 	}
 
-	for (phys::EntityBuilder3D& entity : entities) {
+	for (phys::EntityBuilder3D& entity : entityBuilders) {
 		output->entityIDs.push_back(entity.build());
 	}
 }

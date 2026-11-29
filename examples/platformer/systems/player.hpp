@@ -62,16 +62,16 @@ struct PlayerCameraView {
 	phys::PitchYaw angles;
 	phys::LinearVelocity3D linearVelocity;
 };
-[[nodiscard]] PlayerCameraView getPlayerCameraView(const phys::EntityRegistry3D& registry, phys::EntityID entityID, float tickInterpolationAlpha);
+[[nodiscard]] PlayerCameraView getPlayerCameraView(const phys::EntityRegistry3D& entities, phys::EntityID entityID, float tickInterpolationAlpha);
 
-void handlePlayerEvent(phys::EntityRegistry3D& registry, const evt::Event& event, bool hasControl);
+void handlePlayerEvent(phys::EntityRegistry3D& entities, const evt::Event& event, bool hasControl);
 
-void teleportPlayer(phys::EntityRegistry3D& registry, const phys::ResourceRegistry3D& resources, phys::EntityID entityID, phys::Position3D newPosition, phys::PitchYaw newAngles,
+void teleportPlayer(phys::EntityRegistry3D& entities, const phys::ResourceRegistry3D& resources, phys::EntityID entityID, phys::Position3D newPosition, phys::PitchYaw newAngles,
 	phys::LinearVelocity3D newLinearVelocity);
 
-void givePlayerCollectible(phys::EntityRegistry3D& registry, const phys::ResourceRegistry3D& resources, phys::EntityID entityID);
+void givePlayerCollectible(phys::EntityRegistry3D& entities, const phys::ResourceRegistry3D& resources, phys::EntityID entityID);
 
-void resetAllPlayerCollectibles(phys::EntityRegistry3D& registry);
+void resetAllPlayerCollectibles(phys::EntityRegistry3D& entities);
 
 // Components:
 

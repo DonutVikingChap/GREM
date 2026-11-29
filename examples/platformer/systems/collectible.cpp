@@ -122,59 +122,61 @@ void poseCollectible(CollectibleModelInstance& modelInstance, phys::Position3D p
 
 // Systems:
 
-void collectCollectibles(phys::EntityRegistry3D& registry, Audio& audio, CollectibleExpiredEntities& expiredEntities, CollectibleEffectsToSpawn& effectsToSpawn,
+void collectCollectibles(phys::EntityRegistry3D& entities, Audio& audio, CollectibleExpiredEntities& expiredEntities, CollectibleEffectsToSpawn& effectsToSpawn,
 	const CollectibleSettings& settings, const CollectibleEffect& effect, const phys::CollisionEvents3D& collisionEvents, const phys::SimulationOptions3D& simulationOptions,
 	const phys::ResourceRegistry3D& resources) {
 	const phys::Time deltaTime = simulationOptions.stepInterval;
 
 	expiredEntities.clear();
-	for (auto&& [entityID, effectInstance] : registry.getEntities<CollectibleEffectInstance>()) {
+
+	for (auto&& [entityID, effectInstance] : entities.getEntities<CollectibleEffectInstance>()) {
 		effectInstance.previousTime = effectInstance.time;
 		if (countup(effectInstance.time, deltaTime, settings.effect.duration)) {
 			expiredEntities.push_back(entityID);
 		}
 	}
+
 	for (const phys::EntityID entityID : expiredEntities) {
-		registry.destroyEntity(entityID);
+		entities.destroyEntity(entityID);
 	}
 
 	for (const phys::CollisionEvent3D& collisionEvent : collisionEvents) {
 		phys::EntityID collectibleID{};
 		phys::EntityID collectorID{};
-		if (registry.hasComponent<Collectible>(collisionEvent.objectIDs.first)) {
-			if (registry.hasComponent<PlayerTag>(collisionEvent.objectIDs.second)) {
+		if (entities.hasComponent<Collectible>(collisionEvent.objectIDs.first)) {
+			if (entities.hasComponent<PlayerTag>(collisionEvent.objectIDs.second)) {
 				collectibleID = collisionEvent.objectIDs.first;
 				collectorID = collisionEvent.objectIDs.second;
 			}
-		} else if (registry.hasComponent<Collectible>(collisionEvent.objectIDs.second)) {
-			if (registry.hasComponent<PlayerTag>(collisionEvent.objectIDs.first)) {
+		} else if (entities.hasComponent<Collectible>(collisionEvent.objectIDs.second)) {
+			if (entities.hasComponent<PlayerTag>(collisionEvent.objectIDs.first)) {
 				collectibleID = collisionEvent.objectIDs.second;
 				collectorID = collisionEvent.objectIDs.first;
 			}
 		}
 
 		if (collectibleID && collectorID) {
-			if (registry.addComponentIfMissing<CollectibleBeingCollected>(collectibleID,
+			if (entities.addComponentIfMissing<CollectibleBeingCollected>(collectibleID,
 					CollectibleBeingCollected{
 						.targetEntityID = collectorID,
-						.position = registry.getComponent<phys::Position3D>(collectibleID),
+						.position = entities.getComponent<phys::Position3D>(collectibleID),
 					})) {
-				phys::Simulation3D::removeObjectComponents(registry, collectibleID);
+				phys::Simulation3D::removeObjectComponents(entities, collectibleID);
 			}
 		}
 	}
 
 	expiredEntities.clear();
 	effectsToSpawn.clear();
-	for (auto&& [entityID, beingCollected, collectible] : registry.getEntities<CollectibleBeingCollected, const Collectible>()) {
+	for (auto&& [entityID, beingCollected, collectible] : entities.getEntities<CollectibleBeingCollected, const Collectible>()) {
 		beingCollected.previousPosition = beingCollected.position;
 
-		if (const phys::Position3D* const targetPosition = registry.findComponent<phys::Position3D>(beingCollected.targetEntityID)) {
-			const phys::LinearVelocity3D targetVelocity = registry.getComponentOr<phys::LinearVelocity3D>(beingCollected.targetEntityID, phys::LinearVelocity3D{});
+		if (const phys::Position3D* const targetPosition = entities.findComponent<phys::Position3D>(beingCollected.targetEntityID)) {
+			const phys::LinearVelocity3D targetVelocity = entities.getComponentOr<phys::LinearVelocity3D>(beingCollected.targetEntityID, phys::LinearVelocity3D{});
 			beingCollected.position = moveTowards(beingCollected.position, *targetPosition, max(settings.collection.speed, length(targetVelocity) * 1.1_x) * deltaTime);
 			if (distance2(beingCollected.position, *targetPosition) < length2(settings.collection.targetRadius)) {
-				if (registry.hasComponent<PlayerTag>(beingCollected.targetEntityID)) {
-					givePlayerCollectible(registry, resources, beingCollected.targetEntityID);
+				if (entities.hasComponent<PlayerTag>(beingCollected.targetEntityID)) {
+					givePlayerCollectible(entities, resources, beingCollected.targetEntityID);
 				}
 
 				const float soundPlaybackSpeed = 0.9f + 0.2f * duration_cast<FloatSeconds>(collectible.timeOffset) / duration_cast<FloatSeconds>(Milliseconds{65536});
@@ -192,11 +194,11 @@ void collectCollectibles(phys::EntityRegistry3D& registry, Audio& audio, Collect
 		}
 	}
 	for (const phys::EntityID entityID : expiredEntities) {
-		registry.destroyEntity(entityID);
+		entities.destroyEntity(entityID);
 	}
 
 	for (const phys::Position3D position : effectsToSpawn) {
-		phys::EntityBuilder3D entity = registry.createEntity();
+		phys::EntityBuilder3D entity = entities.createEntity();
 		entity.addComponent<CollectibleEffectInstance>(CollectibleEffectInstance{.position = position});
 		entity.build();
 	}
@@ -275,7 +277,7 @@ struct CollectibleSystem final : System {
 		const CollectibleModel& model = simulation.resources.getResource<CollectibleModel>();
 		const CollectibleEffect& effect = simulation.resources.getResource<CollectibleEffect>();
 
-		const exec::Entities<const CollectibleModelInstance> collectibleEntities = simulation.registry;
+		const exec::Entities<const CollectibleModelInstance> collectibleEntities = simulation.entities;
 		graphics.instances3D.putVisibleShadedModelInstances(graphics.modelShaderPipelineSet, model.model,
 			StridedSpan{Span{collectibleEntities}, &CollectibleModelInstance::transformationView}, StridedSpan{Span{collectibleEntities}, &CollectibleModelInstance::instance},
 			StridedSpan{Span{collectibleEntities}, &CollectibleModelInstance::visible});
@@ -298,7 +300,7 @@ struct CollectibleSystem final : System {
 		}
 
 		const size_t frameCount = effect.spriteFrames.size();
-		for (const auto& [entityID, effectInstance] : simulation.registry.getEntities<const CollectibleEffectInstance>()) {
+		for (const auto& [entityID, effectInstance] : simulation.entities.getEntities<const CollectibleEffectInstance>()) {
 			if (worldView.isPotentiallyVisible(phys::Sphere3D{.center = effectInstance.position, .radius = settings.effect.size * numbers::SQRT2})) {
 				const phys::Time time = mix(effectInstance.previousTime, effectInstance.time, frameInfo.tickInterpolationAlpha);
 				const size_t frameIndex = min(static_cast<size_t>(phys::Scalar{time * (static_cast<phys::Scalar>(frameCount) / settings.effect.duration)}), frameCount - 1);

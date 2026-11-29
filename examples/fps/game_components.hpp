@@ -226,15 +226,15 @@ struct ModelJointController {
 
 	[[nodiscard]] bool operator==(const ModelJointController&) const = default;
 
-	void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources) { // NOLINT(readability-make-member-function-const)
+	void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources) { // NOLINT(readability-make-member-function-const)
 		const SynchronizedEntityMap& synchronizedEntityMap = resources.getResource<SynchronizedEntityMap>();
-		const EntityID targetEntityID = synchronizedEntityMap.findEntity(registry, target);
+		const EntityID targetEntityID = synchronizedEntityMap.findEntity(entities, target);
 		if (!targetEntityID) {
 			return;
 		}
-		const ModelType modelType = registry.getComponent<ModelType>(targetEntityID);
-		const EntityType entityType = registry.getComponent<EntityType>(targetEntityID);
-		setImpliedModelJointComponents(entityBuilder, modelType, entityType, jointIndex, registry, resources);
+		const ModelType modelType = entities.getComponent<ModelType>(targetEntityID);
+		const EntityType entityType = entities.getComponent<EntityType>(targetEntityID);
+		setImpliedModelJointComponents(entityBuilder, modelType, entityType, jointIndex, entities, resources);
 	}
 };
 
@@ -245,18 +245,18 @@ struct ModelJointLight {
 
 	[[nodiscard]] bool operator==(const ModelJointLight&) const = default;
 
-	void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources) { // NOLINT(readability-make-member-function-const)
+	void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources) { // NOLINT(readability-make-member-function-const)
 		if ((entityBuilder.getEntityID().getFlags() & ENTITY_CLIENTSIDE) == 0) {
 			return;
 		}
 		AssetCache& assetCache = resources.getResource<AssetCache>();
 		Schema& schema = resources.getResource<Schema>();
 		const SynchronizedEntityMap& synchronizedEntityMap = resources.getResource<SynchronizedEntityMap>();
-		const EntityID targetEntityID = synchronizedEntityMap.findEntity(registry, target);
+		const EntityID targetEntityID = synchronizedEntityMap.findEntity(entities, target);
 		if (!targetEntityID) {
 			return;
 		}
-		const ModelType modelType = registry.getComponent<ModelType>(targetEntityID);
+		const ModelType modelType = entities.getComponent<ModelType>(targetEntityID);
 		const ModelObjectDescription& modelObjectDescription = schema.loadModelObjectDescription(assetCache, modelType);
 		if (lightIndex < modelObjectDescription.lightDescriptions.size()) {
 			const ModelObjectDescription::LightDescription& lightDescription = modelObjectDescription.lightDescriptions[lightIndex];

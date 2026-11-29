@@ -31,15 +31,15 @@ private:
 		EntityCallbacks::KillCallbackID killCallbackID;
 	};
 
-	static void dropEquippedWeapon(EntityRegistry& registry, ResourceRegistry& resources, EntityID entityID) {
-		const Inventory* const inventory = registry.findComponent<Inventory>(entityID);
+	static void dropEquippedWeapon(EntityRegistry& entities, ResourceRegistry& resources, EntityID entityID) {
+		const Inventory* const inventory = entities.findComponent<Inventory>(entityID);
 		if (!inventory || !inventory->equippedWeapon) {
 			return;
 		}
 
-		const phys::Position3D* const position = registry.findComponent<phys::Position3D>(entityID);
-		const phys::LinearVelocity3D* const linearVelocity = registry.findComponent<phys::LinearVelocity3D>(entityID);
-		const Aim* const aim = registry.findComponent<Aim>(entityID);
+		const phys::Position3D* const position = entities.findComponent<phys::Position3D>(entityID);
+		const phys::LinearVelocity3D* const linearVelocity = entities.findComponent<phys::LinearVelocity3D>(entityID);
+		const Aim* const aim = entities.findComponent<Aim>(entityID);
 		if (!position || !linearVelocity || !aim) {
 			return;
 		}
@@ -49,15 +49,15 @@ private:
 		const TickIndex tickIndex = resources.getResource<TickIndex>();
 		const Duration tickInterval = resources.getResource<Duration>();
 
-		const EntityID weaponEntityID = synchronizedEntityMap.findEntity(registry, inventory->equippedWeapon);
-		const WeaponType* const weaponType = registry.findComponent<WeaponType>(weaponEntityID);
+		const EntityID weaponEntityID = synchronizedEntityMap.findEntity(entities, inventory->equippedWeapon);
+		const WeaponType* const weaponType = entities.findComponent<WeaponType>(weaponEntityID);
 		if (!weaponType || *weaponType == WeaponType{}) {
 			return;
 		}
 
 		const WeaponDescription& weaponDescription = schema.getWeaponDescription(*weaponType);
 		const phys::PitchYawRoll angles{aim->angles, 0};
-		spawnEntity(registry, resources, EntityType{"DROPPED_WEAPON"}, EntityID::Flags{ENTITY_PHYSICS_PREDICTED | ENTITY_DISPLAY_PREDICTED},
+		spawnEntity(entities, resources, EntityType{"DROPPED_WEAPON"}, EntityID::Flags{ENTITY_PHYSICS_PREDICTED | ENTITY_DISPLAY_PREDICTED},
 			ComponentInitializers{
 				phys::Position3D{*position + aim->offset + rotate(angles) * weaponDescription.proceduralAnimation.hipFireBaseOffset},
 				phys::LinearVelocity3D{*linearVelocity},
@@ -65,7 +65,7 @@ private:
 				WeaponType{*weaponType},
 				DestroyCountdown{.destroyOnTickIndex = Timestamp{tickIndex, weaponDescription.droppedDespawnTime, tickInterval}.getTickIndex()},
 			});
-		registry.destroyEntity(weaponEntityID);
+		entities.destroyEntity(weaponEntityID);
 	}
 };
 

@@ -23,19 +23,19 @@ public:
 	}
 
 private:
-	struct ExpiredEntities {
-		ArrayList<EntityID> entities{};
-	};
+	struct ExpiredEntities : ArrayList<EntityID> {};
 
-	static void destroyExpiredEntities(EntityRegistry& registry, ExpiredEntities& expiredEntities, TickIndex tickIndex) {
-		expiredEntities.entities.clear();
-		for (auto&& [entityID, destroyCountdown] : registry.getEntities<DestroyCountdown>()) {
+	static void destroyExpiredEntities(EntityRegistry& entities, ExpiredEntities& expiredEntities, TickIndex tickIndex) {
+		expiredEntities.clear();
+
+		for (auto&& [entityID, destroyCountdown] : entities.getEntities<DestroyCountdown>()) {
 			if (tickIndex >= destroyCountdown.destroyOnTickIndex) {
-				expiredEntities.entities.push_back(entityID); // Defer destruction to avoid iterator invalidation.
+				expiredEntities.push_back(entityID); // Defer destruction to avoid iterator invalidation.
 			}
 		}
-		for (const EntityID entityID : expiredEntities.entities) {
-			registry.destroyEntity(entityID);
+
+		for (const EntityID entityID : expiredEntities) {
+			entities.destroyEntity(entityID);
 		}
 	}
 };

@@ -376,7 +376,7 @@ public:
 	 *
 	 * \remark Example usage:
 	 *         ```cpp
-	 *         for (auto&& [entityID, a, b] : registry.getEntities<A, const B>()) {
+	 *         for (auto&& [entityID, a, b] : entities.getEntities<A, const B>()) {
 	 *             // ...
 	 *         }
 	 *         ```
@@ -399,7 +399,7 @@ public:
 	 *
 	 * \remark Example usage:
 	 *         ```cpp
-	 *         for (auto&& [entityID, a, b] : registry.getEntities<const A, const B>()) {
+	 *         for (auto&& [entityID, a, b] : entities.getEntities<const A, const B>()) {
 	 *             // ...
 	 *         }
 	 *         ```
@@ -453,7 +453,7 @@ public:
 	 * \remark Example usage:
 	 *         ```cpp
 	 *         myParallelFor(chunkCount, [&](size_t chunkIndex) {
-	 *             for (auto&& [entityID, a, b] : registry.getEntitiesChunk<A, const B, Exclude<C>>(chunkIndex, chunkCount)) {
+	 *             for (auto&& [entityID, a, b] : entities.getEntitiesChunk<A, const B, Exclude<C>>(chunkIndex, chunkCount)) {
 	 *                 // ...
 	 *             }
 	 *         });
@@ -484,7 +484,7 @@ public:
 	 * \remark Example usage:
 	 *         ```cpp
 	 *         myParallelFor(chunkCount, [&](size_t chunkIndex) {
-	 *             for (auto&& [entityID, a, b] : registry.getEntitiesChunk<const A, const B, Exclude<C>>(chunkIndex, chunkCount)) {
+	 *             for (auto&& [entityID, a, b] : entities.getEntitiesChunk<const A, const B, Exclude<C>>(chunkIndex, chunkCount)) {
 	 *                 // ...
 	 *             }
 	 *         });

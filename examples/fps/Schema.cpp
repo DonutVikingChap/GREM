@@ -803,26 +803,26 @@ void Schema::extendImplementation(String fileContents, CStringView filepath, con
 	}
 }
 
-void ModelType::setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources) {
+void ModelType::setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources) {
 	GREM_PROFILE_FUNCTION();
 
-	setImpliedModelJointComponents(entityBuilder, *this, entityBuilder.getComponent<EntityType>(), 0, registry, resources);
+	setImpliedModelJointComponents(entityBuilder, *this, entityBuilder.getComponent<EntityType>(), 0, entities, resources);
 }
 
-void ProjectileType::setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources) {
+void ProjectileType::setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources) {
 	const ModelType modelType = resources.getResource<Schema>().getProjectileDescription(*this).modelType;
-	entityBuilder.addOrAssignComponent<ModelType>(modelType).setImpliedComponents(entityBuilder, registry, resources);
+	entityBuilder.addOrAssignComponent<ModelType>(modelType).setImpliedComponents(entityBuilder, entities, resources);
 }
 
-void WeaponType::setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources) {
+void WeaponType::setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources) {
 	const ModelType modelType = resources.getResource<Schema>().getWeaponDescription(*this).modelType;
-	entityBuilder.addOrAssignComponent<ModelType>(modelType).setImpliedComponents(entityBuilder, registry, resources);
+	entityBuilder.addOrAssignComponent<ModelType>(modelType).setImpliedComponents(entityBuilder, entities, resources);
 }
 
-void ParticleType::setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources) {
+void ParticleType::setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources) {
 	const ParticleDescription& particleDescription = resources.getResource<Schema>().getParticleDescription(*this);
 	if (particleDescription.modelType != ModelType{}) {
-		entityBuilder.addOrAssignComponent<ModelType>(particleDescription.modelType).setImpliedComponents(entityBuilder, registry, resources);
+		entityBuilder.addOrAssignComponent<ModelType>(particleDescription.modelType).setImpliedComponents(entityBuilder, entities, resources);
 	}
 	if (particleDescription.spriteType != SpriteType{}) {
 		entityBuilder.addOrAssignComponent<SpriteType>(particleDescription.spriteType);
@@ -851,7 +851,7 @@ void ParticleType::setImpliedComponents(EntityBuilder& entityBuilder, EntityRegi
 	}
 }
 
-void setImpliedModelJointComponents(EntityBuilder& entityBuilder, ModelType modelType, EntityType entityType, res::Model::JointIndex jointIndex, EntityRegistry& registry,
+void setImpliedModelJointComponents(EntityBuilder& entityBuilder, ModelType modelType, EntityType entityType, res::Model::JointIndex jointIndex, EntityRegistry& entities,
 	ResourceRegistry& resources) {
 	GREM_PROFILE_FUNCTION();
 
@@ -957,15 +957,15 @@ void setImpliedModelJointComponents(EntityBuilder& entityBuilder, ModelType mode
 		}
 	}
 
-	phys::Simulation3D::updateObjectMomentOfInertiaTensor(registry, resources, entityBuilder.getEntityID());
-	phys::Simulation3D::updateObjectBounds(registry, resources, entityBuilder.getEntityID());
+	phys::Simulation3D::updateObjectMomentOfInertiaTensor(entities, resources, entityBuilder.getEntityID());
+	phys::Simulation3D::updateObjectBounds(entities, resources, entityBuilder.getEntityID());
 
 	phys::ObjectActivity& activity = entityBuilder.getComponent<phys::ObjectActivity>();
 	activity.isCorrectable = isfinite(mass) || inversePrincipalMomentsOfInertia != 0;
 	activity.isActive = activity.isCorrectable;
 }
 
-SpawnEntityResult spawnEntity(EntityRegistry& registry, ResourceRegistry& resources, ParseEntityComponentContext& context, EntityType entityType, EntityID::Flags flags,
+SpawnEntityResult spawnEntity(EntityRegistry& entities, ResourceRegistry& resources, ParseEntityComponentContext& context, EntityType entityType, EntityID::Flags flags,
 	const EntityInitializer& initializer, phys::Position3D position, phys::Orientation3D orientation) {
 	GREM_PROFILE_FUNCTION();
 
@@ -975,7 +975,7 @@ SpawnEntityResult spawnEntity(EntityRegistry& registry, ResourceRegistry& resour
 	const EntityDescription& entityDescription = schema.getEntityDescription(entityType);
 	flags |= schema.getEntityFlags();
 	flags |= entityDescription.flags;
-	EntityBuilder entityBuilder = registry.createEntity(flags);
+	EntityBuilder entityBuilder = entities.createEntity(flags);
 	entityBuilder.addComponent<EntityType>(entityType);
 	entityBuilder.addComponent<SynchronizedEntityID>(synchronizedEntityID);
 	[[maybe_unused]] const auto [it, inserted] =
@@ -994,19 +994,19 @@ SpawnEntityResult spawnEntity(EntityRegistry& registry, ResourceRegistry& resour
 			}
 		}
 		if (entityDescription.physicsObjectOptions) {
-			phys::Simulation3D::addObjectComponents(registry, resources, entityBuilder.getEntityID(), phys::ObjectOptions3D{*entityDescription.physicsObjectOptions});
+			phys::Simulation3D::addObjectComponents(entities, resources, entityBuilder.getEntityID(), phys::ObjectOptions3D{*entityDescription.physicsObjectOptions});
 		}
 		for (const StateComponentDescription& stateComponentDescription : entityDescription.stateComponents) {
-			stateComponentDescription.setImpliedComponents(entityBuilder, registry, resources);
+			stateComponentDescription.setImpliedComponents(entityBuilder, entities, resources);
 		}
 
 		if (position != phys::Position3D{} || orientation != phys::Orientation3D{}) {
 			for (const StateComponentDescription& stateComponentDescription : entityDescription.stateComponents) {
-				stateComponentDescription.transform(registry, entityBuilder.getEntityID(), position, orientation);
+				stateComponentDescription.transform(entities, entityBuilder.getEntityID(), position, orientation);
 			}
 			if (entityDescription.physicsObjectOptions) {
-				phys::Simulation3D::updateObjectMomentOfInertiaTensor(registry, resources, entityBuilder.getEntityID());
-				phys::Simulation3D::updateObjectBounds(registry, resources, entityBuilder.getEntityID());
+				phys::Simulation3D::updateObjectMomentOfInertiaTensor(entities, resources, entityBuilder.getEntityID());
+				phys::Simulation3D::updateObjectBounds(entities, resources, entityBuilder.getEntityID());
 			}
 		}
 
@@ -1017,8 +1017,8 @@ SpawnEntityResult spawnEntity(EntityRegistry& registry, ResourceRegistry& resour
 				}
 			}
 			if (const WeaponState* const weaponState = entityBuilder.findComponent<WeaponState>()) {
-				if (const EntityID holderEntityID = synchronizedEntityMap.findEntity(registry, weaponState->holder)) {
-					if (const PlayerID* const holderPlayerID = registry.findComponent<PlayerID>(holderEntityID)) {
+				if (const EntityID holderEntityID = synchronizedEntityMap.findEntity(entities, weaponState->holder)) {
+					if (const PlayerID* const holderPlayerID = entities.findComponent<PlayerID>(holderEntityID)) {
 						if (*holderPlayerID == *receivedPlayerID) {
 							flags |= ENTITY_DISPLAY_PREDICTED;
 						}
@@ -1026,22 +1026,22 @@ SpawnEntityResult spawnEntity(EntityRegistry& registry, ResourceRegistry& resour
 				}
 			}
 			if (const ParticleState* const particleState = entityBuilder.findComponent<ParticleState>()) {
-				const phys::EntityID ownerEntityID = synchronizedEntityMap.findEntity(registry, particleState->owner);
+				const phys::EntityID ownerEntityID = synchronizedEntityMap.findEntity(entities, particleState->owner);
 				if ((ownerEntityID.getFlags() & (ENTITY_DISPLAY_SUBTICK_PREDICTED | ENTITY_DISPLAY_PREDICTED)) != 0) {
 					flags |= ENTITY_DISPLAY_PREDICTED;
 				}
-				const phys::InverseMass* const inverseMass = registry.findComponent<phys::InverseMass>(ownerEntityID);
+				const phys::InverseMass* const inverseMass = entities.findComponent<phys::InverseMass>(ownerEntityID);
 				const phys::InversePrincipalMomentsOfInertia3D* const inversePrincipalMomentsOfInertia =
-					registry.findComponent<phys::InversePrincipalMomentsOfInertia3D>(ownerEntityID);
+					entities.findComponent<phys::InversePrincipalMomentsOfInertia3D>(ownerEntityID);
 				if (inverseMass && inversePrincipalMomentsOfInertia && *inverseMass == 0 && *inversePrincipalMomentsOfInertia == 0) {
 					flags |= ENTITY_DISPLAY_PREDICTED;
 				}
 			}
 			if (const DecalAttachmentFrame* const decalAttachmentFrame = entityBuilder.findComponent<DecalAttachmentFrame>()) {
-				const phys::EntityID targetEntityID = synchronizedEntityMap.findEntity(registry, decalAttachmentFrame->target);
-				const phys::InverseMass* const inverseMass = registry.findComponent<phys::InverseMass>(targetEntityID);
+				const phys::EntityID targetEntityID = synchronizedEntityMap.findEntity(entities, decalAttachmentFrame->target);
+				const phys::InverseMass* const inverseMass = entities.findComponent<phys::InverseMass>(targetEntityID);
 				const phys::InversePrincipalMomentsOfInertia3D* const inversePrincipalMomentsOfInertia =
-					registry.findComponent<phys::InversePrincipalMomentsOfInertia3D>(targetEntityID);
+					entities.findComponent<phys::InversePrincipalMomentsOfInertia3D>(targetEntityID);
 				if (inverseMass && inversePrincipalMomentsOfInertia && *inverseMass == 0 && *inversePrincipalMomentsOfInertia == 0) {
 					flags |= ENTITY_DISPLAY_SUBTICK_PREDICTED;
 				}
@@ -1053,7 +1053,7 @@ SpawnEntityResult spawnEntity(EntityRegistry& registry, ResourceRegistry& resour
 		++synchronizedEntityMap.nextSynchronizedEntityID.value;
 
 		for (const auto& [id, callback] : resources.getResource<EntityCallbacks>().onSpawn) {
-			callback(registry, resources, entityID);
+			callback(entities, resources, entityID);
 		}
 
 		return {entityID, synchronizedEntityID};
@@ -1063,21 +1063,21 @@ SpawnEntityResult spawnEntity(EntityRegistry& registry, ResourceRegistry& resour
 	}
 }
 
-void spawnDecal(EntityRegistry& registry, ResourceRegistry& resources, DecalMaterialType decalMaterialType, EntityID::Flags flags, phys::Position3D position,
+void spawnDecal(EntityRegistry& entities, ResourceRegistry& resources, DecalMaterialType decalMaterialType, EntityID::Flags flags, phys::Position3D position,
 	phys::Orientation3D orientation, phys::Length2D size, phys::Distance range, EntityID targetEntityID, TickIndex tickIndex, Duration tickInterval) {
 	GREM_PROFILE_FUNCTION();
 
-	const SynchronizedEntityID* const targetSynchronizedEntityID = registry.findComponent<SynchronizedEntityID>(targetEntityID);
+	const SynchronizedEntityID* const targetSynchronizedEntityID = entities.findComponent<SynchronizedEntityID>(targetEntityID);
 	if (!targetSynchronizedEntityID) {
 		return;
 	}
 
 	const Schema& schema = resources.getResource<Schema>();
 	const DecalMaterialDescription& decalMaterialDescription = schema.getDecalMaterialDescription(decalMaterialType);
-	const phys::Position3D targetPosition = registry.getComponent<phys::Position3D>(targetEntityID);
-	const phys::Orientation3D targetOrientation = registry.getComponent<phys::Orientation3D>(targetEntityID);
-	const phys::Scale3D targetScale = registry.getComponent<phys::Scale3D>(targetEntityID);
-	spawnEntity(registry, resources, EntityType{"DECAL"}, flags,
+	const phys::Position3D targetPosition = entities.getComponent<phys::Position3D>(targetEntityID);
+	const phys::Orientation3D targetOrientation = entities.getComponent<phys::Orientation3D>(targetEntityID);
+	const phys::Scale3D targetScale = entities.getComponent<phys::Scale3D>(targetEntityID);
+	spawnEntity(entities, resources, EntityType{"DECAL"}, flags,
 		ComponentInitializers{
 			DecalMaterialType{decalMaterialType},
 			DecalAttachmentFrame{
@@ -1094,11 +1094,11 @@ void spawnDecal(EntityRegistry& registry, ResourceRegistry& resources, DecalMate
 		});
 }
 
-void spawnParticle(EntityRegistry& registry, ResourceRegistry& resources, rng::Xoroshiro128PlusPlusEngine& numberGenerator, ParticleType particleType, EntityID::Flags flags,
+void spawnParticle(EntityRegistry& entities, ResourceRegistry& resources, rng::Xoroshiro128PlusPlusEngine& numberGenerator, ParticleType particleType, EntityID::Flags flags,
 	phys::Position3D position, phys::Orientation3D orientation, phys::LinearVelocity3D linearVelocity, EntityID ownerEntityID, TickIndex tickIndex, Duration tickInterval) {
 	GREM_PROFILE_FUNCTION();
 
-	const SynchronizedEntityID* const ownerSynchronizedEntityID = registry.findComponent<SynchronizedEntityID>(ownerEntityID);
+	const SynchronizedEntityID* const ownerSynchronizedEntityID = entities.findComponent<SynchronizedEntityID>(ownerEntityID);
 	if (!ownerSynchronizedEntityID) {
 		return;
 	}
@@ -1171,7 +1171,7 @@ void spawnParticle(EntityRegistry& registry, ResourceRegistry& resources, rng::X
 		const phys::Orientation3D launchOrientation = orientation * phys::Orientation3D::pitch(launchSpreadAngle) * phys::Orientation3D::roll(launchRollAngle);
 		const phys::OrthonormalBasis3D launchTangentSpaceBasis = rotate(launchOrientation);
 
-		spawnEntity(registry, resources, entityType, flags,
+		spawnEntity(entities, resources, entityType, flags,
 			ComponentInitializers{
 				phys::Position3D{launchPosition},
 				phys::Orientation3D{launchOrientation * particleDescription.localOrientation},
@@ -1189,11 +1189,11 @@ void spawnParticle(EntityRegistry& registry, ResourceRegistry& resources, rng::X
 	}
 }
 
-void killEntity(EntityRegistry& registry, ResourceRegistry& resources, EntityID entityID) {
+void killEntity(EntityRegistry& entities, ResourceRegistry& resources, EntityID entityID) {
 	GREM_PROFILE_FUNCTION();
 
 	for (const auto& [id, callback] : resources.getResource<EntityCallbacks>().onKill) {
-		callback(registry, resources, entityID);
+		callback(entities, resources, entityID);
 	}
-	registry.destroyEntity(entityID);
+	entities.destroyEntity(entityID);
 }

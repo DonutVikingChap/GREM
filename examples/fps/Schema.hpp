@@ -81,7 +81,7 @@ struct ModelType : NamedType {
 	[[nodiscard]] bool operator==(const ModelType&) const = default;
 	[[nodiscard]] auto operator<=>(const ModelType&) const = default;
 
-	FPS_SHARED_API void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources);
+	FPS_SHARED_API void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources);
 };
 
 struct ProjectileType : NamedType {
@@ -90,7 +90,7 @@ struct ProjectileType : NamedType {
 	[[nodiscard]] bool operator==(const ProjectileType&) const = default;
 	[[nodiscard]] auto operator<=>(const ProjectileType&) const = default;
 
-	FPS_SHARED_API void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources);
+	FPS_SHARED_API void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources);
 };
 
 struct WeaponType : NamedType {
@@ -99,7 +99,7 @@ struct WeaponType : NamedType {
 	[[nodiscard]] bool operator==(const WeaponType&) const = default;
 	[[nodiscard]] auto operator<=>(const WeaponType&) const = default;
 
-	FPS_SHARED_API void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources);
+	FPS_SHARED_API void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources);
 };
 
 struct MovementType : NamedType {
@@ -115,7 +115,7 @@ struct ParticleType : NamedType {
 	[[nodiscard]] bool operator==(const ParticleType&) const = default;
 	[[nodiscard]] auto operator<=>(const ParticleType&) const = default;
 
-	FPS_SHARED_API void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources);
+	FPS_SHARED_API void setImpliedComponents(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources);
 };
 
 struct DamageableType : NamedType {
@@ -1455,29 +1455,29 @@ struct StateComponentDescription {
 				entityBuilder.addOrAssignComponent<T>(std::move(value));
 			},
 			.setImpliedComponents =
-				[]([[maybe_unused]] EntityBuilder& entityBuilder, [[maybe_unused]] EntityRegistry& registry, [[maybe_unused]] ResourceRegistry& resources) -> void {
-				if constexpr (requires(T component, EntityBuilder& entityBuilder_, EntityRegistry& registry_, ResourceRegistry& resources_) {
-								  component.setImpliedComponents(entityBuilder_, registry_, resources_);
+				[]([[maybe_unused]] EntityBuilder& entityBuilder, [[maybe_unused]] EntityRegistry& entities, [[maybe_unused]] ResourceRegistry& resources) -> void {
+				if constexpr (requires(T component, EntityBuilder& entityBuilder_, EntityRegistry& entities_, ResourceRegistry& resources_) {
+								  component.setImpliedComponents(entityBuilder_, entities_, resources_);
 							  }) {
-					entityBuilder.getComponent<T>().setImpliedComponents(entityBuilder, registry, resources);
+					entityBuilder.getComponent<T>().setImpliedComponents(entityBuilder, entities, resources);
 				}
 			},
-			.transform = []([[maybe_unused]] EntityRegistry& registry, [[maybe_unused]] EntityID entityID, [[maybe_unused]] phys::Position3D position,
+			.transform = []([[maybe_unused]] EntityRegistry& entities, [[maybe_unused]] EntityID entityID, [[maybe_unused]] phys::Position3D position,
 							 [[maybe_unused]] phys::Orientation3D orientation) -> void {
 				if constexpr (same_as<T, phys::Position3D>) {
-					phys::Position3D& p = registry.getComponent<phys::Position3D>(entityID);
+					phys::Position3D& p = entities.getComponent<phys::Position3D>(entityID);
 					p = position + orientation(+p);
 				} else if constexpr (same_as<T, phys::Orientation3D>) {
-					phys::Orientation3D& o = registry.getComponent<phys::Orientation3D>(entityID);
+					phys::Orientation3D& o = entities.getComponent<phys::Orientation3D>(entityID);
 					o = orientation * o;
 				}
 			},
-			.hasStateDelta = [](const EntityRegistry& oldRegistry, EntityID oldEntityID, const EntityRegistry& newRegistry, EntityID newEntityID) -> bool {
-				return newRegistry.getComponent<T>(newEntityID) != oldRegistry.getComponent<T>(oldEntityID);
+			.hasStateDelta = [](const EntityRegistry& oldEntities, EntityID oldEntityID, const EntityRegistry& newEntities, EntityID newEntityID) -> bool {
+				return newEntities.getComponent<T>(newEntityID) != oldEntities.getComponent<T>(oldEntityID);
 			},
-			.serializeState = [](const EntityRegistry& registry, EntityID entityID, Writer output) -> void { serialize(registry.getComponent<T>(entityID), output); },
-			.deserializeState = [](EntityRegistry& registry, EntityID entityID, SpanReader input) -> void {
-				if (!deserialize(registry.getComponent<T>(entityID), input)) {
+			.serializeState = [](const EntityRegistry& entities, EntityID entityID, Writer output) -> void { serialize(entities.getComponent<T>(entityID), output); },
+			.deserializeState = [](EntityRegistry& entities, EntityID entityID, SpanReader input) -> void {
+				if (!deserialize(entities.getComponent<T>(entityID), input)) {
 					throw std::invalid_argument{"Invalid component layout."};
 				}
 			},
@@ -1491,11 +1491,11 @@ struct StateComponentDescription {
 		const Schema& schema, const json::Object& object, CStringView name);
 	void (*destroyInPrefab)(void* value) noexcept;
 	void (*add)(EntityBuilder& entityBuilder, ParseEntityComponentContext& context, const Schema& schema, const EntityInitializer& initializer);
-	void (*setImpliedComponents)(EntityBuilder& entityBuilder, EntityRegistry& registry, ResourceRegistry& resources);
-	void (*transform)(EntityRegistry& registry, EntityID entityID, phys::Position3D position, phys::Orientation3D orientation);
-	bool (*hasStateDelta)(const EntityRegistry& oldRegistry, EntityID oldEntityID, const EntityRegistry& newRegistry, EntityID newEntityID);
-	void (*serializeState)(const EntityRegistry& registry, EntityID entityID, Writer output);
-	void (*deserializeState)(EntityRegistry& registry, EntityID entityID, SpanReader input);
+	void (*setImpliedComponents)(EntityBuilder& entityBuilder, EntityRegistry& entities, ResourceRegistry& resources);
+	void (*transform)(EntityRegistry& entities, EntityID entityID, phys::Position3D position, phys::Orientation3D orientation);
+	bool (*hasStateDelta)(const EntityRegistry& oldEntities, EntityID oldEntityID, const EntityRegistry& newEntities, EntityID newEntityID);
+	void (*serializeState)(const EntityRegistry& entities, EntityID entityID, Writer output);
+	void (*deserializeState)(EntityRegistry& entities, EntityID entityID, SpanReader input);
 	bool mutationInvalidatesPhysicsObjectBounds;
 };
 
@@ -1884,24 +1884,24 @@ struct SpawnEntityResult {
 };
 
 FPS_SHARED_API void setImpliedModelJointComponents(EntityBuilder& entityBuilder, ModelType modelType, EntityType entityType, res::Model::JointIndex jointIndex,
-	EntityRegistry& registry, ResourceRegistry& resources);
+	EntityRegistry& entities, ResourceRegistry& resources);
 
-FPS_SHARED_API SpawnEntityResult spawnEntity(EntityRegistry& registry, ResourceRegistry& resources, ParseEntityComponentContext& context, EntityType entityType,
+FPS_SHARED_API SpawnEntityResult spawnEntity(EntityRegistry& entities, ResourceRegistry& resources, ParseEntityComponentContext& context, EntityType entityType,
 	EntityID::Flags flags, const EntityInitializer& initializer = {}, phys::Position3D position = {}, phys::Orientation3D orientation = {});
 
-inline SpawnEntityResult spawnEntity(EntityRegistry& registry, ResourceRegistry& resources, EntityType entityType, EntityID::Flags flags, const EntityInitializer& initializer = {},
+inline SpawnEntityResult spawnEntity(EntityRegistry& entities, ResourceRegistry& resources, EntityType entityType, EntityID::Flags flags, const EntityInitializer& initializer = {},
 	phys::Position3D position = {}, phys::Orientation3D orientation = {}) {
 	ParseEntityComponentContext context{};
-	return spawnEntity(registry, resources, context, entityType, flags, initializer, position, orientation);
+	return spawnEntity(entities, resources, context, entityType, flags, initializer, position, orientation);
 }
 
-FPS_SHARED_API void spawnDecal(EntityRegistry& registry, ResourceRegistry& resources, DecalMaterialType decalMaterialType, EntityID::Flags flags, phys::Position3D position,
+FPS_SHARED_API void spawnDecal(EntityRegistry& entities, ResourceRegistry& resources, DecalMaterialType decalMaterialType, EntityID::Flags flags, phys::Position3D position,
 	phys::Orientation3D orientation, phys::Length2D size, phys::Distance range, EntityID targetEntityID, TickIndex tickIndex, Duration tickInterval);
 
-FPS_SHARED_API void spawnParticle(EntityRegistry& registry, ResourceRegistry& resources, rng::Xoroshiro128PlusPlusEngine& numberGenerator, ParticleType particleType,
+FPS_SHARED_API void spawnParticle(EntityRegistry& entities, ResourceRegistry& resources, rng::Xoroshiro128PlusPlusEngine& numberGenerator, ParticleType particleType,
 	EntityID::Flags flags, phys::Position3D position, phys::Orientation3D orientation, phys::LinearVelocity3D linearVelocity, EntityID ownerEntityID, TickIndex tickIndex,
 	Duration tickInterval);
 
-FPS_SHARED_API void killEntity(EntityRegistry& registry, ResourceRegistry& resources, EntityID entityID);
+FPS_SHARED_API void killEntity(EntityRegistry& entities, ResourceRegistry& resources, EntityID entityID);
 
 #endif

@@ -33,8 +33,8 @@ public:
 		LocalPlayerPerspective localPlayerPerspective{};
 		size_t localPlayerPerspectiveCount = 0;
 		worldView.subtickResources.getResource<PlayerEntityMap>().forEachPlayerEntity(worldView.playerID, [&](EntityID entityID) -> bool {
-			if (worldView.subtickRegistry.hasComponent<LocalPlayerID>(entityID)) {
-				if (const LocalPlayerPerspective* const perspective = worldView.subtickRegistry.findComponent<LocalPlayerPerspective>(entityID)) {
+			if (worldView.subtickEntities.hasComponent<LocalPlayerID>(entityID)) {
+				if (const LocalPlayerPerspective* const perspective = worldView.subtickEntities.findComponent<LocalPlayerPerspective>(entityID)) {
 					if (++localPlayerPerspectiveCount >= 2) {
 						return true;
 					}

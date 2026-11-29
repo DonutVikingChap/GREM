@@ -15,8 +15,8 @@ public:
 	}
 
 private:
-	static void orientTaggedObjectsByVelocity(Entities<phys::Orientation3D, const phys::LinearVelocity3D, const OrientPhysicsObjectByVelocity> entities) {
-		for (auto&& [entityID, orientation, linearVelocity, orientPhysicsObjectByVelocity] : entities) {
+	static void orientTaggedObjectsByVelocity(Entities<phys::Orientation3D, const phys::LinearVelocity3D, const OrientPhysicsObjectByVelocity> orientedByVelocityEntities) {
+		for (auto&& [entityID, orientation, linearVelocity, orientPhysicsObjectByVelocity] : orientedByVelocityEntities) {
 			if (const Optional<phys::Direction3D> linearVelocityDirection = tryNormalize(linearVelocity)) {
 				orientation = phys::Orientation3D::lookAt(*linearVelocityDirection, phys::Y_AXIS_3D) * orientPhysicsObjectByVelocity.localOrientation;
 			}

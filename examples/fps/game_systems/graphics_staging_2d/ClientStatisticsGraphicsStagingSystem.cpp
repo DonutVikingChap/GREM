@@ -77,7 +77,7 @@ public:
 
 			if (settings.world.showPosition) {
 				worldView.subtickResources.getResource<PlayerEntityMap>().forEachPlayerEntity(worldView.playerID, localPlayerID, [&](EntityID entityID) -> bool {
-					const LocalPlayerPerspective* const localPlayerPerspective = worldView.subtickRegistry.findComponent<LocalPlayerPerspective>(entityID);
+					const LocalPlayerPerspective* const localPlayerPerspective = worldView.subtickEntities.findComponent<LocalPlayerPerspective>(entityID);
 					if (!localPlayerPerspective) {
 						return false;
 					}

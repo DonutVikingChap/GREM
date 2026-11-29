@@ -279,15 +279,15 @@ struct Prediction {
 	}
 };
 
-[[nodiscard]] PredictionStats getPredictionStats(const EntityRegistry& registry, const ResourceRegistry& resources, PlayerID playerID) {
+[[nodiscard]] PredictionStats getPredictionStats(const EntityRegistry& entities, const ResourceRegistry& resources, PlayerID playerID) {
 	PredictionStats result{};
 	const SynchronizedEntityMap& synchronizedEntityMap = resources.getResource<SynchronizedEntityMap>();
 	resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, LocalPlayerID{.value = 1}, [&](EntityID entityID) -> bool {
-		if (const Inventory* const playerInventory = registry.findComponent<Inventory>(entityID)) {
-			if (const EntityID weaponEntityID = synchronizedEntityMap.findEntity(registry, playerInventory->equippedWeapon)) {
-				const phys::Position3D* const playerPosition = registry.findComponent<phys::Position3D>(entityID);
-				const Aim* const playerAim = registry.findComponent<Aim>(entityID);
-				const WeaponState* const weaponState = registry.findComponent<WeaponState>(weaponEntityID);
+		if (const Inventory* const playerInventory = entities.findComponent<Inventory>(entityID)) {
+			if (const EntityID weaponEntityID = synchronizedEntityMap.findEntity(entities, playerInventory->equippedWeapon)) {
+				const phys::Position3D* const playerPosition = entities.findComponent<phys::Position3D>(entityID);
+				const Aim* const playerAim = entities.findComponent<Aim>(entityID);
+				const WeaponState* const weaponState = entities.findComponent<WeaponState>(weaponEntityID);
 				if (playerPosition && playerAim && weaponState) {
 					result = {
 						.predictedPosition = *playerPosition,
@@ -335,7 +335,7 @@ void runPredictedTick(Audio& audio, Graphics& graphics, GameState& gameState, Pr
 	SnapshotBufferView predictionSnapshots, const TickCommand& tickCommand) {
 	GREM_PROFILE_FUNCTION();
 
-	const EntityRegistry& registry = gameState.getRegistry();
+	const EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 	Events& events = resources.getResource<Events>();
 	const TickIndex tickIndex = resources.getResource<TickIndex>();
@@ -350,8 +350,8 @@ void runPredictedTick(Audio& audio, Graphics& graphics, GameState& gameState, Pr
 	}
 	++resources.getResource<TickIndex>();
 
-	resources.getResource<SynchronizedEntityMap>().removeDestroyedEntities(registry);
-	resources.getResource<PlayerEntityMap>().update(registry);
+	resources.getResource<SynchronizedEntityMap>().removeDestroyedEntities(entities);
+	resources.getResource<PlayerEntityMap>().update(entities);
 
 	for (const Event& event : events) {
 		if (const Optional<Event> filteredEvent = event.filter(gameState, playerID)) {
@@ -369,15 +369,15 @@ void runUpcomingSubtickPrediction(Audio& audio, Graphics& graphics, GameState& g
 	SnapshotBufferView receivedSnapshots, SnapshotBufferView predictionSnapshots, const TickCommand& nextTickCommand, Duration oldTimeOffset, Duration newTimeOffset) {
 	GREM_PROFILE_FUNCTION();
 
-	const EntityRegistry& registry = gameState.getRegistry();
+	const EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 	Events& events = resources.getResource<Events>();
 	const TickIndex tickIndex = resources.getResource<TickIndex>();
 
 	nextTickCommand.runSubtick(gameState, playerID, receivedSnapshots, predictionSnapshots, oldTimeOffset, newTimeOffset);
 
-	resources.getResource<SynchronizedEntityMap>().removeDestroyedEntities(registry);
-	resources.getResource<PlayerEntityMap>().update(registry);
+	resources.getResource<SynchronizedEntityMap>().removeDestroyedEntities(entities);
+	resources.getResource<PlayerEntityMap>().update(entities);
 
 	for (const Event& event : events) {
 		if (const Optional<Event> filteredEvent = event.filter(gameState, playerID)) {
@@ -482,14 +482,14 @@ void runPredictionUntil(Audio& audio, Graphics& graphics, GameState& gameState, 
 
 	GREM_PROFILE_FUNCTION();
 
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	TickIndex tickIndex = resources.getResource<TickIndex>();
 	const Duration tickInterval = resources.getResource<Duration>();
 	if (tickIndex < newTickIndex) {
 		// Add all non-predicted objects to the unpredicted object layer.
-		for (auto&& [objectID, collider] : registry.getEntities<phys::Collider3D>()) {
+		for (auto&& [objectID, collider] : entities.getEntities<phys::Collider3D>()) {
 			if ((objectID.getFlags() & ENTITY_PHYSICS_PREDICTED) == 0) {
 				collider.filter.layers |= UNPREDICTED_OBJECT_LAYER;
 			}
@@ -497,12 +497,12 @@ void runPredictionUntil(Audio& audio, Graphics& graphics, GameState& gameState, 
 
 		// Find all physics objects colliding with a player and remove them from the unpredicted object layer.
 		resources.getResource<PlayerEntityMap>().forEachPlayerEntity(playerID, [&](EntityID entityID) -> void {
-			const phys::Collider3D* const playerCollider = registry.findComponent<phys::Collider3D>(entityID);
-			const MovementType* const playerMovementType = registry.findComponent<MovementType>(entityID);
-			const phys::Position3D* const playerPosition = registry.findComponent<phys::Position3D>(entityID);
-			const phys::Orientation3D* const playerOrientation = registry.findComponent<phys::Orientation3D>(entityID);
-			const phys::Scale3D* const playerScale = registry.findComponent<phys::Scale3D>(entityID);
-			const phys::LinearVelocity3D* const playerLinearVelocity = registry.findComponent<phys::LinearVelocity3D>(entityID);
+			const phys::Collider3D* const playerCollider = entities.findComponent<phys::Collider3D>(entityID);
+			const MovementType* const playerMovementType = entities.findComponent<MovementType>(entityID);
+			const phys::Position3D* const playerPosition = entities.findComponent<phys::Position3D>(entityID);
+			const phys::Orientation3D* const playerOrientation = entities.findComponent<phys::Orientation3D>(entityID);
+			const phys::Scale3D* const playerScale = entities.findComponent<phys::Scale3D>(entityID);
+			const phys::LinearVelocity3D* const playerLinearVelocity = entities.findComponent<phys::LinearVelocity3D>(entityID);
 			if (playerCollider && playerMovementType && playerPosition && playerOrientation && playerScale && playerLinearVelocity) {
 				const phys::Broadphase3D& broadphase = resources.getResource<phys::Broadphase3D>();
 				const MovementDescription& movementDescription = resources.getResource<Schema>().getMovementDescription(*playerMovementType);
@@ -522,10 +522,10 @@ void runPredictionUntil(Audio& audio, Graphics& graphics, GameState& gameState, 
 					const phys::Direction3D direction = decomposedPlayerLinearVelocity->direction;
 					const phys::Distance maxDistance = speed * (static_cast<Duration::rep>(newTickIndex - tickIndex) * tickInterval);
 					broadphase.shapecast(
-						phys::ConvexShapeView3D{playerCollider->shape}, playerCollider->filter, transformation, direction, maxDistance, registry,
+						phys::ConvexShapeView3D{playerCollider->shape}, playerCollider->filter, transformation, direction, maxDistance, entities,
 						resources.getResource<phys::SimulationOptions3D>().collisionAlgorithmOptions, phys::CollisionFilterTest::RESPONSE,
 						[&](const phys::Broadphase3D::ShapecastResult& hit) -> bool {
-							if (phys::Collider3D* const hitObjectCollider = registry.findComponent<phys::Collider3D>(hit.objectID)) {
+							if (phys::Collider3D* const hitObjectCollider = entities.findComponent<phys::Collider3D>(hit.objectID)) {
 								hitObjectCollider->filter.layers &= ~UNPREDICTED_OBJECT_LAYER;
 							}
 							return false;
@@ -533,10 +533,10 @@ void runPredictionUntil(Audio& audio, Graphics& graphics, GameState& gameState, 
 						[&](EntityID otherObjectID) -> bool { return otherObjectID != entityID; });
 				} else {
 					broadphase.testShape(
-						phys::Length1D{}, playerCollider->shape, playerCollider->filter, transformation, registry,
+						phys::Length1D{}, playerCollider->shape, playerCollider->filter, transformation, entities,
 						resources.getResource<phys::SimulationOptions3D>().collisionAlgorithmOptions, phys::CollisionFilterTest::RESPONSE,
 						[&](EntityID hitObjectID, phys::CollisionFilterTestResult) -> bool {
-							if (phys::Collider3D* const hitObjectCollider = registry.findComponent<phys::Collider3D>(hitObjectID)) {
+							if (phys::Collider3D* const hitObjectCollider = entities.findComponent<phys::Collider3D>(hitObjectID)) {
 								hitObjectCollider->filter.layers &= ~UNPREDICTED_OBJECT_LAYER;
 							}
 							return false;
@@ -548,7 +548,7 @@ void runPredictionUntil(Audio& audio, Graphics& graphics, GameState& gameState, 
 
 		// Make any correctable unpredicted objects that aren't colliding with the player uncorrectable.
 		for (auto&& [objectID, activity, linearVelocity, angularVelocity, gravityAcceleration, collider] :
-			registry.getEntities<phys::ObjectActivity, phys::LinearVelocity3D, phys::AngularVelocity3D, phys::LinearAcceleration3D, phys::Collider3D>()) {
+			entities.getEntities<phys::ObjectActivity, phys::LinearVelocity3D, phys::AngularVelocity3D, phys::LinearAcceleration3D, phys::Collider3D>()) {
 			if (activity.isCorrectable && collider.filter.layers.contains(UNPREDICTED_OBJECT_LAYER)) {
 				activity.isCorrectable = false;
 
@@ -580,15 +580,15 @@ void runPredictionUntil(Audio& audio, Graphics& graphics, GameState& gameState, 
 				performanceStats.latestPhysicsTime += tickPerformanceStats->latestPhysicsTime;
 			}
 			if (!predictionSnapshots.empty() && tickIndex.getNext() == predictionSnapshots.back().tickIndex) {
-				const PredictionStats oldPredictionStats = getPredictionStats(predictionSnapshots.back().registry, predictionSnapshots.back().resources, playerID);
-				const PredictionStats newPredictionStats = getPredictionStats(registry, resources, playerID);
+				const PredictionStats oldPredictionStats = getPredictionStats(predictionSnapshots.back().entities, predictionSnapshots.back().resources, playerID);
+				const PredictionStats newPredictionStats = getPredictionStats(entities, resources, playerID);
 				reportPredictionErrors(connectionStats, oldPredictionStats, newPredictionStats);
 			}
 			++tickIndex;
 		} while (tickIndex < newTickIndex);
 	} else if (!predictionSnapshots.empty() && tickIndex.getNext() == predictionSnapshots.back().tickIndex) {
-		const PredictionStats oldPredictionStats = getPredictionStats(predictionSnapshots.back().registry, predictionSnapshots.back().resources, playerID);
-		const PredictionStats newPredictionStats = getPredictionStats(registry, resources, playerID);
+		const PredictionStats oldPredictionStats = getPredictionStats(predictionSnapshots.back().entities, predictionSnapshots.back().resources, playerID);
+		const PredictionStats newPredictionStats = getPredictionStats(entities, resources, playerID);
 		reportPredictionErrors(connectionStats, oldPredictionStats, newPredictionStats);
 	}
 	GREM_ASSERT(tickIndex == newTickIndex);
@@ -942,7 +942,7 @@ public:
 	}
 
 	void update(const app::FrameInfo& frameInfo, size_t lastSecondFrameCount, Duration latestServerPhysicsTime, phys::DebugVisualization3D* physicsDebugVisualization) {
-		const EntityRegistry& registry = gameState.getRegistry();
+		const EntityRegistry& entities = gameState.getEntities();
 		ResourceRegistry& resources = gameState.getResources();
 
 		performanceStats.frameTimeSampleBuffer.update(frameInfo.deltaTime);
@@ -1053,7 +1053,7 @@ public:
 
 						if (physicsDebugVisualization) {
 							physicsDebugVisualization->clear();
-							phys::Simulation3D::drawDebugVisualization(*physicsDebugVisualization, registry, resources);
+							phys::Simulation3D::drawDebugVisualization(*physicsDebugVisualization, entities, resources);
 						}
 
 						oldPredictionTimestamp = Timestamp{newPredictionTimestamp.getTickIndex()};
@@ -1105,7 +1105,7 @@ public:
 		graphics.serverPhysicsDebugVisualization = serverPhysicsDebugVisualization;
 		graphics.clientPhysicsDebugVisualization = clientPhysicsDebugVisualization;
 
-		EntityRegistry& registry = gameState.getRegistry();
+		EntityRegistry& entities = gameState.getEntities();
 		ResourceRegistry& resources = gameState.getResources();
 
 		for (LocalPlayer& localPlayer : localPlayers) {
@@ -1128,7 +1128,7 @@ public:
 								   Timestamp{receivedSnapshotBuffer.getLatestReceivedSnapshotTickIndex(), MAX_EXTRAPOLATION_TIME, tickInterval});
 				const Timestamp predictionInterpolationTimestamp = (paused) ? Timestamp{tickIndex.getPrevious()} : subtickTimestamp.withTicksAdded(-1);
 				return {
-					.subtickRegistry = registry,
+					.subtickEntities = entities,
 					.subtickResources = resources,
 					.receivedInterpolation = receivedSnapshotBuffer.getSnapshots().getInterpolationView(receivedInterpolationTimestamp, tickInterval),
 					.predictionInterpolation = prediction.snapshots.getInterpolationView(predictionInterpolationTimestamp, tickInterval),
@@ -1141,7 +1141,7 @@ public:
 				};
 			}
 			return {
-				.subtickRegistry = registry,
+				.subtickEntities = entities,
 				.subtickResources = resources,
 				.receivedInterpolation{},
 				.predictionInterpolation{},
@@ -1158,7 +1158,7 @@ public:
 			LocalPlayerPerspective localPlayerPerspective{};
 			resources.getResource<PlayerEntityMap>().forEachPlayerEntity(receivedPlayerID, localPlayer.localPlayerID, [&](EntityID entityID) -> void {
 				localPlayerPerspective = worldView.getLocalPlayerPerspective(localPlayer.localPlayerID, localPlayer.visualAimAngles, localPlayer.aimDistance);
-				if (LocalPlayerPerspective* const perspective = registry.findComponent<LocalPlayerPerspective>(entityID)) {
+				if (LocalPlayerPerspective* const perspective = entities.findComponent<LocalPlayerPerspective>(entityID)) {
 					*perspective = localPlayerPerspective;
 				}
 			});
@@ -1577,7 +1577,7 @@ private:
 
 		eprintln("Client connected. Server info:\n  Tick rate: {}\n  Schema: {}\n  Map: {}", 1.0f / phys::Time{message.tickInterval}, message.schemaFilepath, message.mapFilepath);
 
-		EntityRegistry& registry = gameState.getRegistry();
+		EntityRegistry& entities = gameState.getEntities();
 		ResourceRegistry& resources = gameState.getResources();
 
 		prediction.reset(audio, graphics, gameState);
@@ -1611,7 +1611,7 @@ private:
 		resources.getResource<Duration>() = message.tickInterval;
 
 		gameState.setState({SystemsLayerType{"SESSION"}});
-		loadMap(registry, resources, message.mapFilepath);
+		loadMap(entities, resources, message.mapFilepath);
 
 		if (!beginLightBaking()) {
 			joinGame();
@@ -1694,7 +1694,7 @@ private:
 
 		if (!receivedSnapshotBuffer.insertReceivedSnapshot(initialSnapshot, message.delta.oldTickIndex, message.delta.newTickIndex, [&](Snapshot& snapshot) -> void {
 				applySnapshotDelta(snapshot, message.delta, gameSystems);
-				executor.executeSchedule(broadphaseUpdateSchedule, snapshot.registry, snapshot.resources);
+				executor.executeSchedule(broadphaseUpdateSchedule, snapshot.entities, snapshot.resources);
 			})) {
 			return;
 		}
@@ -1897,7 +1897,7 @@ private:
 	[[nodiscard]] bool beginLightBaking() {
 		GREM_PROFILE_FUNCTION();
 
-		EntityRegistry& registry = gameState.getRegistry();
+		EntityRegistry& entities = gameState.getEntities();
 		ResourceRegistry& resources = gameState.getResources();
 
 		const Filesystem& filesystem = assetCache.getFilesystem();
@@ -1992,16 +1992,16 @@ private:
 		{
 			const GameState::StackIndex gameStateIndex = gameState.pushState({SystemsLayerType{"GRAPHICS_STAGING_3D"}});
 			try {
-				for (auto&& [entityID, modelType, excludeFromLightBakeTag] : registry.getEntities<ModelType, const ExcludeFromLightBakeTag>()) {
-					registry.addComponent<LightBakingExcludedModelType>(entityID, LightBakingExcludedModelType{.modelType = modelType});
+				for (auto&& [entityID, modelType, excludeFromLightBakeTag] : entities.getEntities<ModelType, const ExcludeFromLightBakeTag>()) {
+					entities.addComponent<LightBakingExcludedModelType>(entityID, LightBakingExcludedModelType{.modelType = modelType});
 					modelType = {};
 				}
 
 				const TickIndex tickIndex = resources.getResource<TickIndex>();
 				const Duration tickInterval = resources.getResource<Duration>();
-				const SnapshotView snapshot{.registry = registry, .resources = resources};
+				const SnapshotView snapshot{.entities = entities, .resources = resources};
 				const WorldView worldView{
-					.subtickRegistry = registry,
+					.subtickEntities = entities,
 					.subtickResources = resources,
 					.receivedInterpolation = SnapshotInterpolationView{.snapshotA = snapshot, .snapshotB = snapshot, .interpolationAlpha = 0.0f},
 					.predictionInterpolation = SnapshotInterpolationView{.snapshotA = snapshot, .snapshotB = snapshot, .interpolationAlpha = 0.0f},
@@ -2053,16 +2053,16 @@ private:
 	void endLightBaking() {
 		GREM_PROFILE_FUNCTION();
 
-		EntityRegistry& registry = gameState.getRegistry();
+		EntityRegistry& entities = gameState.getEntities();
 		ResourceRegistry& resources = gameState.getResources();
 
 		Filesystem& filesystem = assetCache.getFilesystem();
 		const MapInfo& mapInfo = resources.getResource<MapInfo>();
 
-		for (auto&& [entityID, modelType, excludeFromLightBakeTag] : registry.getEntities<ModelType, const ExcludeFromLightBakeTag>()) {
-			modelType = registry.getComponent<LightBakingExcludedModelType>(entityID).modelType;
+		for (auto&& [entityID, modelType, excludeFromLightBakeTag] : entities.getEntities<ModelType, const ExcludeFromLightBakeTag>()) {
+			modelType = entities.getComponent<LightBakingExcludedModelType>(entityID).modelType;
 		}
-		registry.removeComponentFromAllEntities<LightBakingExcludedModelType>();
+		entities.removeComponentFromAllEntities<LightBakingExcludedModelType>();
 
 		graphics.lights.forEachLight([&](gfx::LightID lightID) -> void {
 			if (const Optional<gfx::SunLightOptions3D> sunLightOptions = graphics.lights.getSunLightOptions(lightID)) {
@@ -2155,7 +2155,7 @@ private:
 	}
 
 	void handleLocalPlayerInput(Duration deltaTime, Duration dilatedDeltaTime) {
-		const EntityRegistry& registry = gameState.getRegistry();
+		const EntityRegistry& entities = gameState.getEntities();
 		const ResourceRegistry& resources = gameState.getResources();
 
 		GREM_ASSERT(localPlayers.size() == nextTickCommand.localPlayerCommands.size());
@@ -2276,7 +2276,7 @@ private:
 			}
 
 			resources.getResource<PlayerEntityMap>().forEachPlayerEntity(receivedPlayerID, localPlayer.localPlayerID, [&](EntityID entityID) -> void {
-				if (const Aim* const playerAim = registry.findComponent<Aim>(entityID)) {
+				if (const Aim* const playerAim = entities.findComponent<Aim>(entityID)) {
 					localPlayer.visualAimAngles = playerAim->angles;
 					const auto nextSubtickCommandsBegin = lowerBound(nextTickLocalPlayerCommand.subtickCommands, prediction.subtickBeginTimeOffset);
 					const auto nextSubtickCommandsEnd = nextTickLocalPlayerCommand.subtickCommands.end();

@@ -59,7 +59,7 @@ struct World {
 		Duration,                                 //
 		Contacts>;
 
-	EntityRegistry registry{};
+	EntityRegistry entities{};
 	ResourceRegistry resources;
 	exec::Schedule<EntityRegistry, ResourceRegistry> tickSchedule{};
 
@@ -76,7 +76,7 @@ struct World {
 
 	[[nodiscard]] exec::EntityID createPlayerEntity(Position position) {
 		const Schema& schema = resources.getResource<Schema>();
-		exec::EntityBuilder entity = registry.createEntity();
+		exec::EntityBuilder entity = entities.createEntity();
 		entity.addComponent<Position>(position);
 		entity.addComponent<PreviousPosition>(position);
 		entity.addComponent<LinearVelocity>();
@@ -112,7 +112,7 @@ struct World {
 
 	exec::EntityID createFlagEntity(Position position) {
 		const Schema& schema = resources.getResource<Schema>();
-		exec::EntityBuilder entity = registry.createEntity();
+		exec::EntityBuilder entity = entities.createEntity();
 		entity.addComponent<Position>(position);
 		entity.addComponent<PreviousPosition>(position);
 		entity.addComponent<Sprite>(Sprite{.brushID = schema.brushIDs.at("FLAG")});
@@ -124,16 +124,16 @@ struct World {
 	}
 
 	void destroyEntity(exec::EntityID id) {
-		if (const Position* const position = registry.findComponent<Position>(id)) {
+		if (const Position* const position = entities.findComponent<Position>(id)) {
 			Map& map = resources.getResource<Map>();
 			map.removeEntity(id, position->getTileCoordinates());
 		}
-		registry.destroyEntity(id);
+		entities.destroyEntity(id);
 	}
 
 	[[nodiscard]] Optional<Position> getEntityDisplayPosition(exec::EntityID id, float interpolationAlpha) const {
-		if (const Position* const position = registry.findComponent<Position>(id)) {
-			if (const PreviousPosition* const previousPosition = registry.findComponent<PreviousPosition>(id)) {
+		if (const Position* const position = entities.findComponent<Position>(id)) {
+			if (const PreviousPosition* const previousPosition = entities.findComponent<PreviousPosition>(id)) {
 				return Position{mix(previousPosition->coordinates, position->coordinates, interpolationAlpha), position->layer};
 			}
 			return *position;
@@ -145,7 +145,7 @@ struct World {
 		GREM_PROFILE_FUNCTION();
 
 		resources.getResource<Duration>() = tickInterval;
-		executor.executeSchedule(tickSchedule, registry, resources);
+		executor.executeSchedule(tickSchedule, entities, resources);
 	}
 
 	void prepareForDisplay() {
@@ -155,16 +155,16 @@ struct World {
 	}
 
 private:
-	static void storePreviousPositions(exec::Entities<PreviousPosition, const Position> entities) {
-		for (auto&& [entityID, previousPosition, position] : entities) {
+	static void storePreviousPositions(exec::Entities<PreviousPosition, const Position> objectEntities) {
+		for (auto&& [entityID, previousPosition, position] : objectEntities) {
 			previousPosition = PreviousPosition{position};
 		}
 	}
 
-	static void controlMovement(exec::Entities<LinearVelocity, Movement, Position> entities, const Schema& schema, const Map& map, Duration tickInterval) {
+	static void controlMovement(exec::Entities<LinearVelocity, Movement, Position> movementEntities, const Schema& schema, const Map& map, Duration tickInterval) {
 		const float deltaTime = duration_cast<FloatSeconds>(tickInterval).count();
 
-		for (auto&& [entityID, linearVelocity, movement, position] : entities) {
+		for (auto&& [entityID, linearVelocity, movement, position] : movementEntities) {
 			float friction = 0.0f;
 
 			// Look for something collideable at the current layer.
@@ -202,19 +202,19 @@ private:
 		}
 	}
 
-	static void integrateLinearKinematics(exec::Entities<Position, const LinearVelocity> entities, Duration tickInterval) {
+	static void integrateLinearKinematics(exec::Entities<Position, const LinearVelocity> kinematicEntities, Duration tickInterval) {
 		const float deltaTime = duration_cast<FloatSeconds>(tickInterval).count();
 
-		for (auto&& [entityID, position, linearVelocity] : entities) {
+		for (auto&& [entityID, position, linearVelocity] : kinematicEntities) {
 			position.coordinates += linearVelocity * deltaTime;
 		}
 	}
 
-	static void detectAndResolveCollisions(exec::Entities<Position, LinearVelocity, const Collider> entities, Contacts& contacts, const Schema& schema, const Map& map,
+	static void detectAndResolveCollisions(exec::Entities<Position, LinearVelocity, const Collider> colliderEntities, Contacts& contacts, const Schema& schema, const Map& map,
 		Duration tickInterval) {
 		const float deltaTime = duration_cast<FloatSeconds>(tickInterval).count();
 
-		for (auto&& [entityID, position, linearVelocity, collider] : entities) {
+		for (auto&& [entityID, position, linearVelocity, collider] : colliderEntities) {
 			const Coordinates2D colliderMin = position.coordinates - vec2{collider.radius};
 			const Coordinates2D colliderMax = position.coordinates + vec2{collider.radius};
 			const int32_t minTileX = colliderMin.x.getTileCoordinate();
@@ -256,8 +256,8 @@ private:
 		}
 	}
 
-	static void moveMapEntities(exec::Entities<const Position, const PreviousPosition> entities, Map& map) {
-		for (auto&& [entityID, position, previousPosition] : entities) {
+	static void moveMapEntities(exec::Entities<const Position, const PreviousPosition> objectEntities, Map& map) {
+		for (auto&& [entityID, position, previousPosition] : objectEntities) {
 			const Offset3D oldPosition = previousPosition.getTileCoordinates();
 			const Offset3D newPosition = position.getTileCoordinates();
 			if (newPosition != oldPosition) {
@@ -277,7 +277,7 @@ private:
 		};
 
 		for (auto&& [entityID, sprite, linearVelocity, movement, fourDirectionalMovementSprites] :
-			registry.getEntities<Sprite, const LinearVelocity, const Movement, const FourDirectionalMovementSprites>()) {
+			entities.getEntities<Sprite, const LinearVelocity, const Movement, const FourDirectionalMovementSprites>()) {
 			const Array leftBrushIDs{fourDirectionalMovementSprites.idle[0], fourDirectionalMovementSprites.walk[0], fourDirectionalMovementSprites.run[0]};
 			const Array rightBrushIDs{fourDirectionalMovementSprites.idle[1], fourDirectionalMovementSprites.walk[1], fourDirectionalMovementSprites.run[1]};
 			const Array downBrushIDs{fourDirectionalMovementSprites.idle[2], fourDirectionalMovementSprites.walk[2], fourDirectionalMovementSprites.run[2]};

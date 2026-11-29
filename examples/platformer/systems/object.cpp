@@ -118,7 +118,7 @@ struct ObjectSystem final : System {
 
 		const WorldView& worldView = simulation.resources.getResource<WorldView>();
 
-		for (const auto& [entityID, modelInstance] : simulation.registry.getEntities<const ObjectModelInstance>()) {
+		for (const auto& [entityID, modelInstance] : simulation.entities.getEntities<const ObjectModelInstance>()) {
 			if (modelInstance.transformation.jointsVisible[0]) {
 				const Box<3, float> localBoundingBox = modelInstance.model->getBindPoseBoundingBox();
 				const Length<3, float> localBoundingBoxSize = localBoundingBox.max - localBoundingBox.min;

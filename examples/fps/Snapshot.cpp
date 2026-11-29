@@ -29,34 +29,34 @@
 void saveSnapshot(Snapshot& snapshot, const GameState& gameState, PlayerID playerID) {
 	GREM_PROFILE_FUNCTION();
 
-	const EntityRegistry& registry = gameState.getRegistry();
+	const EntityRegistry& entities = gameState.getEntities();
 	const ResourceRegistry& resources = gameState.getResources();
 
 	(void)playerID; // TODO: If playerID is not null, cull any entities that the specified player cannot perceive (with some margin to avoid pop-in).
 
 	snapshot.tickIndex = resources.getResource<TickIndex>();
 
-	// TODO: Store minimal state in snapshots instead of copying the whole registry.
+	// TODO: Store minimal state in snapshots instead of copying the whole entity registry.
 	// The current approach works fine for now, since the assignment operator reuses the existing memory which at least avoids reallocation,
 	// but it's still suboptimal due to the sheer amount of data being copied when the world has thousands of objects.
 	// In theory, the snapshots only need to store the same information that the server sends (plus some extra visual stuff on the client),
 	// but then SnapshotView also needs an efficient way to perform random access into that data (by entity ID and component type) for interpolation.
 	// That's not a particularly difficult data structure to implement, but reusing the same EntityRegistry structure as the main world state made it easier to get something working fast (it's hard to beat 2 lines of code!).
-	snapshot.registry = registry;
+	snapshot.entities = entities;
 	snapshot.resources = resources;
 }
 
 void loadSnapshot(GameState& gameState, const Snapshot& snapshot) {
 	GREM_PROFILE_FUNCTION();
 
-	EntityRegistry& registry = gameState.getRegistry();
+	EntityRegistry& entities = gameState.getEntities();
 	ResourceRegistry& resources = gameState.getResources();
 
 	GREM_ASSERT(&resources.getResource<AssetCache>() == &snapshot.resources.getResource<AssetCache>());
 	GREM_ASSERT(snapshot.tickIndex == snapshot.resources.getResource<TickIndex>());
 
-	// TODO: Store minimal state in snapshots instead of copying the whole registry (see comment in saveSnapshot() above).
-	registry = snapshot.registry;
+	// TODO: Store minimal state in snapshots instead of copying the whole entity registry (see comment in saveSnapshot() above).
+	entities = snapshot.entities;
 	resources = snapshot.resources;
 }
 
@@ -103,7 +103,7 @@ void buildSnapshotDelta(SnapshotDelta& delta, const Snapshot& oldSnapshot, const
 			uint64_t mask = 0;
 			for (size_t componentIndex = 0; componentIndex < componentCount; ++componentIndex) {
 				const StateComponentDescription& stateComponentDescription = entityDescription.stateComponents[componentIndex];
-				if (stateComponentDescription.hasStateDelta(oldSnapshot.registry, oldEntityID, newSnapshot.registry, entityID)) {
+				if (stateComponentDescription.hasStateDelta(oldSnapshot.entities, oldEntityID, newSnapshot.entities, entityID)) {
 					mask |= uint64_t{1} << componentIndex;
 				}
 			}
@@ -121,7 +121,7 @@ void buildSnapshotDelta(SnapshotDelta& delta, const Snapshot& oldSnapshot, const
 				for (size_t componentIndex = 0; componentIndex < componentCount; ++componentIndex) {
 					const StateComponentDescription& stateComponentDescription = entityDescription.stateComponents[componentIndex];
 					if ((mask & (uint64_t{1} << componentIndex)) != 0) {
-						stateComponentDescription.serializeState(newSnapshot.registry, entityID, delta.updatedEntities);
+						stateComponentDescription.serializeState(newSnapshot.entities, entityID, delta.updatedEntities);
 					}
 				}
 			}
@@ -131,7 +131,7 @@ void buildSnapshotDelta(SnapshotDelta& delta, const Snapshot& oldSnapshot, const
 			serialize(entityType, delta.spawnedEntities);
 			serialize(flags, delta.spawnedEntities);
 			for (const StateComponentDescription& stateComponentDescription : entityDescription.stateComponents) {
-				stateComponentDescription.serializeState(newSnapshot.registry, entityID, delta.spawnedEntities);
+				stateComponentDescription.serializeState(newSnapshot.entities, entityID, delta.spawnedEntities);
 			}
 		}
 	}
@@ -208,7 +208,7 @@ void applySnapshotDelta(Snapshot& snapshot, const SnapshotDelta& delta, const Ga
 			throw Error{"Snapshot delta tried to create an old entity."};
 		}
 		synchronizedEntityMap.nextSynchronizedEntityID = {.value = *synchronizedEntityIDValue};
-		spawnEntity(snapshot.registry, snapshot.resources, entityType, flags, spawnedEntities);
+		spawnEntity(snapshot.entities, snapshot.resources, entityType, flags, spawnedEntities);
 	}
 
 	//eprint("\n  Updated entities:");
@@ -221,7 +221,7 @@ void applySnapshotDelta(Snapshot& snapshot, const SnapshotDelta& delta, const Ga
 		//eprint(" {:>3}", *synchronizedEntityIDValue);
 
 		const auto itEntityMapping = synchronizedEntityMap.synchronizedEntityMappings.find(SynchronizedEntityID{.value = *synchronizedEntityIDValue});
-		if (itEntityMapping == synchronizedEntityMap.synchronizedEntityMappings.end() || !snapshot.registry.containsEntity(itEntityMapping->second.id)) {
+		if (itEntityMapping == synchronizedEntityMap.synchronizedEntityMappings.end() || !snapshot.entities.containsEntity(itEntityMapping->second.id)) {
 			throw Error{"Snapshot delta tried to update a missing entity."};
 		}
 
@@ -260,13 +260,13 @@ void applySnapshotDelta(Snapshot& snapshot, const SnapshotDelta& delta, const Ga
 		for (size_t componentIndex = 0; componentIndex < componentCount; ++componentIndex) {
 			const StateComponentDescription& stateComponentDescription = entityDescription.stateComponents[componentIndex];
 			if ((mask & (uint64_t{1} << componentIndex)) != 0) {
-				stateComponentDescription.deserializeState(snapshot.registry, entityID, updatedEntities);
+				stateComponentDescription.deserializeState(snapshot.entities, entityID, updatedEntities);
 				invalidatedPhysicsObjectBounds |= stateComponentDescription.mutationInvalidatesPhysicsObjectBounds;
 			}
 		}
 		if (invalidatedPhysicsObjectBounds && entityDescription.physicsObjectOptions) {
-			phys::Simulation3D::updateObjectMomentOfInertiaTensor(snapshot.registry, snapshot.resources, entityID);
-			phys::Simulation3D::updateObjectBounds(snapshot.registry, snapshot.resources, entityID);
+			phys::Simulation3D::updateObjectMomentOfInertiaTensor(snapshot.entities, snapshot.resources, entityID);
+			phys::Simulation3D::updateObjectBounds(snapshot.entities, snapshot.resources, entityID);
 		}
 	}
 
@@ -278,14 +278,14 @@ void applySnapshotDelta(Snapshot& snapshot, const SnapshotDelta& delta, const Ga
 			throw Error{"Invalid snapshot delta layout."};
 		}
 		//eprint(" {:>3}", *synchronizedEntityIDValue);
-		const EntityID entityID = synchronizedEntityMap.findEntity(snapshot.registry, SynchronizedEntityID{.value = *synchronizedEntityIDValue});
+		const EntityID entityID = synchronizedEntityMap.findEntity(snapshot.entities, SynchronizedEntityID{.value = *synchronizedEntityIDValue});
 		if (!entityID) {
 			throw Error{"Snapshot delta tried to destroy a missing entity."};
 		}
-		snapshot.registry.destroyEntity(entityID);
+		snapshot.entities.destroyEntity(entityID);
 	}
 
 	//eprintln("");
-	synchronizedEntityMap.removeDestroyedEntities(snapshot.registry);
-	snapshot.resources.getResource<PlayerEntityMap>().update(snapshot.registry);
+	synchronizedEntityMap.removeDestroyedEntities(snapshot.entities);
+	snapshot.resources.getResource<PlayerEntityMap>().update(snapshot.entities);
 }

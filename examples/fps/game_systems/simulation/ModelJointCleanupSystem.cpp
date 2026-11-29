@@ -24,31 +24,32 @@ public:
 	}
 
 private:
-	struct InvalidatedModelJoints {
-		ArrayList<EntityID> entities{};
-	};
+	struct InvalidatedModelJoints : ArrayList<EntityID> {};
 
-	static void destroyModelJointsWithoutValidTargets(EntityRegistry& registry, InvalidatedModelJoints& invalidatedModelJoints,
+	static void destroyModelJointsWithoutValidTargets(EntityRegistry& entities, InvalidatedModelJoints& invalidatedModelJoints,
 		const SynchronizedEntityMap& synchronizedEntityMap) {
-		invalidatedModelJoints.entities.clear();
-		for (auto&& [entityID, modelJointController] : registry.getEntities<const ModelJointController>()) {
-			if (const EntityID targetEntityID = synchronizedEntityMap.findEntity(registry, modelJointController.target)) {
-				if (registry.hasComponent<ModelType>(targetEntityID)) {
+		invalidatedModelJoints.clear();
+
+		for (auto&& [entityID, modelJointController] : entities.getEntities<const ModelJointController>()) {
+			if (const EntityID targetEntityID = synchronizedEntityMap.findEntity(entities, modelJointController.target)) {
+				if (entities.hasComponent<ModelType>(targetEntityID)) {
 					continue;
 				}
 			}
-			invalidatedModelJoints.entities.push_back(entityID);
+			invalidatedModelJoints.push_back(entityID);
 		}
-		for (auto&& [entityID, modelJointLight] : registry.getEntities<const ModelJointLight>()) {
-			if (const EntityID targetEntityID = synchronizedEntityMap.findEntity(registry, modelJointLight.target)) {
-				if (registry.hasComponent<ModelType>(targetEntityID)) {
+
+		for (auto&& [entityID, modelJointLight] : entities.getEntities<const ModelJointLight>()) {
+			if (const EntityID targetEntityID = synchronizedEntityMap.findEntity(entities, modelJointLight.target)) {
+				if (entities.hasComponent<ModelType>(targetEntityID)) {
 					continue;
 				}
 			}
-			invalidatedModelJoints.entities.push_back(entityID);
+			invalidatedModelJoints.push_back(entityID);
 		}
-		for (const EntityID entityID : invalidatedModelJoints.entities) {
-			registry.destroyEntity(entityID);
+
+		for (const EntityID entityID : invalidatedModelJoints) {
+			entities.destroyEntity(entityID);
 		}
 	}
 };

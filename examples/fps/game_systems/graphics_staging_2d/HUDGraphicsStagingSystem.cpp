@@ -65,7 +65,7 @@ public:
 		if (worldView.predictionInterpolation) {
 			worldView.predictionInterpolation->snapshotB.resources.getResource<PlayerEntityMap>().forEachPlayerEntity(worldView.playerID, localPlayerID,
 				[&](EntityID entityIDB) -> bool {
-					const SynchronizedEntityID* const synchronizedEntityIDB = worldView.predictionInterpolation->snapshotB.registry.findComponent<SynchronizedEntityID>(entityIDB);
+					const SynchronizedEntityID* const synchronizedEntityIDB = worldView.predictionInterpolation->snapshotB.entities.findComponent<SynchronizedEntityID>(entityIDB);
 					if (!synchronizedEntityIDB) {
 						return false;
 					}

@@ -81,8 +81,8 @@ struct SynchronizedEntityMap {
 		return {};
 	}
 
-	void removeDestroyedEntities(const EntityRegistry& registry) {
-		erase_if(synchronizedEntityMappings, [&](const auto& kv) -> bool { return !registry.containsEntity(kv.second.id); });
+	void removeDestroyedEntities(const EntityRegistry& entities) {
+		erase_if(synchronizedEntityMappings, [&](const auto& kv) -> bool { return !entities.containsEntity(kv.second.id); });
 	}
 };
 

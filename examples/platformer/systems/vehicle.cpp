@@ -265,16 +265,16 @@ struct VehicleControls {
 
 // Systems:
 
-void exitDestroyedVehicles(phys::EntityRegistry3D& registry, VehicleExpiredEntities& expiredEntities) {
+void exitDestroyedVehicles(phys::EntityRegistry3D& entities, VehicleExpiredEntities& expiredEntities) {
 	expiredEntities.clear();
-	for (auto&& [entityID, occupant] : registry.getEntities<VehicleOccupant>()) {
-		if (!registry.hasComponent<VehicleTag>(occupant.vehicleEntityID)) {
+	for (auto&& [entityID, occupant] : entities.getEntities<VehicleOccupant>()) {
+		if (!entities.hasComponent<VehicleTag>(occupant.vehicleEntityID)) {
 			expiredEntities.push_back(entityID);
 		}
 	}
 
 	for (const phys::EntityID entityID : expiredEntities) {
-		exitVehicle(registry, entityID);
+		exitVehicle(entities, entityID);
 	}
 }
 
@@ -862,7 +862,7 @@ struct VehicleSystem final : System {
 		const WorldView& worldView = simulation.resources.getResource<WorldView>();
 		const app::FrameInfo& frameInfo = simulation.resources.getResource<app::FrameInfo>();
 
-		const PlayerInput& input = simulation.registry.getComponent<PlayerInput>(worldView.playerEntityID);
+		const PlayerInput& input = simulation.entities.getComponent<PlayerInput>(worldView.playerEntityID);
 
 		const auto drawPedalMeter = [&](Offset2D position, phys::Coefficient value, StringView label, PlayerAction action) -> void {
 			constexpr float TEXT_SPACING = 8.0f;
@@ -1052,13 +1052,13 @@ struct VehicleSystem final : System {
 		const Offset2D screenCenter = graphics.viewport.region.offset + screenSize / 2;
 		const int32_t y = screenSize.y / 8;
 
-		if (const VehicleOccupant* const occupant = simulation.registry.findComponent<VehicleOccupant>(worldView.playerEntityID)) {
-			if (simulation.registry.hasComponent<VehicleDriverTag>(worldView.playerEntityID)) {
-				const VehicleControls* const controls = simulation.registry.findComponent<VehicleControls>(occupant->vehicleEntityID);
-				const VehicleEngine* const engine = simulation.registry.findComponent<VehicleEngine>(occupant->vehicleEntityID);
-				const VehicleWheels* const wheels = simulation.registry.findComponent<VehicleWheels>(occupant->vehicleEntityID);
-				const VehicleType* const type = simulation.registry.findComponent<VehicleType>(occupant->vehicleEntityID);
-				const phys::Scale3D* const scale = simulation.registry.findComponent<phys::Scale3D>(occupant->vehicleEntityID);
+		if (const VehicleOccupant* const occupant = simulation.entities.findComponent<VehicleOccupant>(worldView.playerEntityID)) {
+			if (simulation.entities.hasComponent<VehicleDriverTag>(worldView.playerEntityID)) {
+				const VehicleControls* const controls = simulation.entities.findComponent<VehicleControls>(occupant->vehicleEntityID);
+				const VehicleEngine* const engine = simulation.entities.findComponent<VehicleEngine>(occupant->vehicleEntityID);
+				const VehicleWheels* const wheels = simulation.entities.findComponent<VehicleWheels>(occupant->vehicleEntityID);
+				const VehicleType* const type = simulation.entities.findComponent<VehicleType>(occupant->vehicleEntityID);
+				const phys::Scale3D* const scale = simulation.entities.findComponent<phys::Scale3D>(occupant->vehicleEntityID);
 				if (controls && engine && wheels && type && scale) {
 					const VehicleInfos& infos = simulation.resources.getResource<VehicleInfos>();
 					const VehicleInfo& info = infos.at(*type);
@@ -1170,16 +1170,16 @@ void createVehicle(phys::EntityBuilder3D& entity, phys::ResourceRegistry3D& reso
 	entity.addComponent<VehicleControls>();
 }
 
-void enterVehicle(phys::EntityRegistry3D& registry, phys::EntityID occupantEntityID, phys::EntityID vehicleEntityID) {
-	VehicleSeats* const seats = registry.findComponent<VehicleSeats>(vehicleEntityID);
-	const VehicleType* const type = registry.findComponent<VehicleType>(vehicleEntityID);
+void enterVehicle(phys::EntityRegistry3D& entities, phys::EntityID occupantEntityID, phys::EntityID vehicleEntityID) {
+	VehicleSeats* const seats = entities.findComponent<VehicleSeats>(vehicleEntityID);
+	const VehicleType* const type = entities.findComponent<VehicleType>(vehicleEntityID);
 	if (!seats || seats->occupants.size() >= (*type)->seats.size()) {
 		return;
 	}
-	exitVehicle(registry, occupantEntityID);
-	phys::Collider3D* const collider = registry.findComponent<phys::Collider3D>(occupantEntityID);
-	ObjectModelInstance* const modelInstance = registry.findComponent<ObjectModelInstance>(occupantEntityID);
-	registry.addComponent<VehicleOccupant>(occupantEntityID,
+	exitVehicle(entities, occupantEntityID);
+	phys::Collider3D* const collider = entities.findComponent<phys::Collider3D>(occupantEntityID);
+	ObjectModelInstance* const modelInstance = entities.findComponent<ObjectModelInstance>(occupantEntityID);
+	entities.addComponent<VehicleOccupant>(occupantEntityID,
 		VehicleOccupant{
 			.vehicleEntityID = vehicleEntityID,
 			.oldCollisionResponseLayers = (collider) ? collider->filter.responseLayers : phys::CollisionLayers{},
@@ -1192,27 +1192,27 @@ void enterVehicle(phys::EntityRegistry3D& registry, phys::EntityID occupantEntit
 		modelInstance->transformation.jointsVisible[0] = false;
 	}
 	if (seats->occupants.empty()) {
-		registry.addComponent<VehicleDriverTag>(occupantEntityID);
+		entities.addComponent<VehicleDriverTag>(occupantEntityID);
 	}
 	seats->occupants.push_back(VehicleSeats::Occupant{.entityID = occupantEntityID});
 }
 
-void exitVehicle(phys::EntityRegistry3D& registry, phys::EntityID occupantEntityID) {
-	if (const VehicleOccupant* const occupant = registry.findComponent<VehicleOccupant>(occupantEntityID)) {
-		if (phys::Collider3D* const collider = registry.findComponent<phys::Collider3D>(occupantEntityID)) {
+void exitVehicle(phys::EntityRegistry3D& entities, phys::EntityID occupantEntityID) {
+	if (const VehicleOccupant* const occupant = entities.findComponent<VehicleOccupant>(occupantEntityID)) {
+		if (phys::Collider3D* const collider = entities.findComponent<phys::Collider3D>(occupantEntityID)) {
 			collider->filter.responseLayers = occupant->oldCollisionResponseLayers;
 		}
-		if (ObjectModelInstance* const modelInstance = registry.findComponent<ObjectModelInstance>(occupantEntityID)) {
+		if (ObjectModelInstance* const modelInstance = entities.findComponent<ObjectModelInstance>(occupantEntityID)) {
 			modelInstance->transformation.jointsVisible[0] = occupant->oldVisibility;
 		}
-		if (VehicleSeats* const seats = registry.findComponent<VehicleSeats>(occupant->vehicleEntityID)) {
+		if (VehicleSeats* const seats = entities.findComponent<VehicleSeats>(occupant->vehicleEntityID)) {
 			if (const auto it = findBy<&VehicleSeats::Occupant::entityID>(seats->occupants, occupantEntityID)) {
 				const size_t seatIndex = static_cast<size_t>(it - seats->occupants.begin());
-				phys::Position3D* const position = registry.findComponent<phys::Position3D>(occupantEntityID);
-				const phys::Position3D* const vehiclePosition = registry.findComponent<phys::Position3D>(occupant->vehicleEntityID);
-				const phys::Orientation3D* const vehicleOrientation = registry.findComponent<phys::Orientation3D>(occupant->vehicleEntityID);
-				const phys::Scale3D* const vehicleScale = registry.findComponent<phys::Scale3D>(occupant->vehicleEntityID);
-				const VehicleType* const vehicleType = registry.findComponent<VehicleType>(occupant->vehicleEntityID);
+				phys::Position3D* const position = entities.findComponent<phys::Position3D>(occupantEntityID);
+				const phys::Position3D* const vehiclePosition = entities.findComponent<phys::Position3D>(occupant->vehicleEntityID);
+				const phys::Orientation3D* const vehicleOrientation = entities.findComponent<phys::Orientation3D>(occupant->vehicleEntityID);
+				const phys::Scale3D* const vehicleScale = entities.findComponent<phys::Scale3D>(occupant->vehicleEntityID);
+				const VehicleType* const vehicleType = entities.findComponent<VehicleType>(occupant->vehicleEntityID);
 				if (position && vehiclePosition && vehicleOrientation && vehicleScale && vehicleType) {
 					const phys::Length3D desiredExitOffset = (*vehicleOrientation)(*vehicleScale * (*vehicleType)->seats[seatIndex].exitOffset);
 					const phys::Length3D clampedExitOffset{desiredExitOffset.getX(), max(desiredExitOffset.getY(), phys::Length1D{}), desiredExitOffset.getZ()};
@@ -1223,12 +1223,12 @@ void exitVehicle(phys::EntityRegistry3D& registry, phys::EntityID occupantEntity
 				seats->occupants.erase(it);
 			}
 		}
-		if (registry.hasComponent<VehicleDriverTag>(occupantEntityID)) {
-			if (VehicleControls* const controls = registry.findComponent<VehicleControls>(occupant->vehicleEntityID)) {
+		if (entities.hasComponent<VehicleDriverTag>(occupantEntityID)) {
+			if (VehicleControls* const controls = entities.findComponent<VehicleControls>(occupant->vehicleEntityID)) {
 				*controls = {};
 			}
 		}
-		registry.removeComponent<VehicleOccupant>(occupantEntityID);
-		registry.removeComponent<VehicleDriverTag>(occupantEntityID);
+		entities.removeComponent<VehicleOccupant>(occupantEntityID);
+		entities.removeComponent<VehicleDriverTag>(occupantEntityID);
 	}
 }

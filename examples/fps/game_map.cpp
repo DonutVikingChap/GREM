@@ -26,7 +26,7 @@
 #include <stdexcept> // std::invalid_argument
 #include <utility>   // std::move
 
-void loadMap(EntityRegistry& registry, ResourceRegistry& resources, CStringView mapFilepath) {
+void loadMap(EntityRegistry& entities, ResourceRegistry& resources, CStringView mapFilepath) {
 	GREM_PROFILE_BLOCK_DYNAMIC(formatString("Load map {}", mapFilepath));
 
 #if defined(NDEBUG) && !defined(__EMSCRIPTEN__)
@@ -229,7 +229,7 @@ void loadMap(EntityRegistry& registry, ResourceRegistry& resources, CStringView 
 									for (size_t x = 0; x < countX; ++x) {
 										context.stepIndex = {x, y, z};
 										const auto [entityID, synchronizedEntityID] =
-											prefab->spawn(registry, resources, context, EntityID::Flags{ENTITY_PART_OF_MAP}, object).front();
+											prefab->spawn(entities, resources, context, EntityID::Flags{ENTITY_PART_OF_MAP}, object).front();
 										if (idName) {
 											context.namedEntities.emplace(*idName, synchronizedEntityID);
 										}
@@ -248,7 +248,7 @@ void loadMap(EntityRegistry& registry, ResourceRegistry& resources, CStringView 
 									for (size_t x = 0; x < countX; ++x) {
 										context.stepIndex = {x, y, z};
 										const auto [entityID, synchronizedEntityID] =
-											spawnEntity(registry, resources, context, entityType, EntityID::Flags{ENTITY_PART_OF_MAP}, object);
+											spawnEntity(entities, resources, context, entityType, EntityID::Flags{ENTITY_PART_OF_MAP}, object);
 										if (idName) {
 											context.namedEntities.emplace(*idName, synchronizedEntityID);
 										}

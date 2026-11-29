@@ -11,7 +11,7 @@ struct System;
 
 extern System* const levelSystem;
 
-void loadLevel(phys::EntityRegistry3D& registry, phys::ResourceRegistry3D& resources, gfx::Device& device, gfx::Renderer3D& renderer3D, const Filesystem& filesystem,
+void loadLevel(phys::EntityRegistry3D& entities, phys::ResourceRegistry3D& resources, gfx::Device& device, gfx::Renderer3D& renderer3D, const Filesystem& filesystem,
 	CStringView filepath);
 
 [[nodiscard]] size_t getLevelCollectibleCount(const phys::ResourceRegistry3D& resources);

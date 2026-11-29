@@ -45,6 +45,6 @@ struct MapInfo {
 	size_t lightBakerBounceCount = 2;
 };
 
-FPS_SHARED_API void loadMap(EntityRegistry& registry, ResourceRegistry& resources, CStringView mapFilepath);
+FPS_SHARED_API void loadMap(EntityRegistry& entities, ResourceRegistry& resources, CStringView mapFilepath);
 
 #endif

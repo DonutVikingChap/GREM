@@ -2167,12 +2167,12 @@ void scheduleCollisionDetection(Scheduler<N>& scheduler, const SimulationOptions
 
 } // namespace
 
-void updateBroadphase2D(EntityRegistry2D& registry, ResourceRegistry2D& resources) {
-	updateBroadphase<2>(registry, resources.template getResource<Broadphase2D>(), resources.template getResource<SimulationOptions2D>());
+void updateBroadphase2D(EntityRegistry2D& entities, ResourceRegistry2D& resources) {
+	updateBroadphase<2>(entities, resources.template getResource<Broadphase2D>(), resources.template getResource<SimulationOptions2D>());
 }
 
-void updateBroadphase3D(EntityRegistry3D& registry, ResourceRegistry3D& resources) {
-	updateBroadphase<3>(registry, resources.template getResource<Broadphase3D>(), resources.template getResource<SimulationOptions3D>());
+void updateBroadphase3D(EntityRegistry3D& entities, ResourceRegistry3D& resources) {
+	updateBroadphase<3>(entities, resources.template getResource<Broadphase3D>(), resources.template getResource<SimulationOptions3D>());
 }
 
 void scheduleStep2D(Scheduler2D& scheduler, const SimulationOptions2D& simulationOptions, const ScheduleStepOptions2D& scheduleStepOptions) {

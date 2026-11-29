@@ -124,7 +124,7 @@ public:
 				return PauseGame{};
 			}
 
-			if (World::Movement* const movement = world.registry.findComponent<World::Movement>(player.entityID)) {
+			if (World::Movement* const movement = world.entities.findComponent<World::Movement>(player.entityID)) {
 				constexpr float BASE_SPEED = 12.0f;
 				constexpr float SPRINT_SPEED = 1000.0f;
 				const vec2 desiredDirectionScale = player.inputManager.getCurrentState2D(Action::MOVE_LEFT, Action::MOVE_RIGHT, Action::MOVE_DOWN, Action::MOVE_UP).value;

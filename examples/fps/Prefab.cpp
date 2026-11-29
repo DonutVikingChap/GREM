@@ -382,18 +382,18 @@ StringView Prefab::getName() const noexcept {
 	return prefab.name;
 }
 
-Prefab::SpawnedEntities Prefab::spawn(EntityRegistry& registry, ResourceRegistry& resources, EntityID::Flags flags, phys::Position3D position,
+Prefab::SpawnedEntities Prefab::spawn(EntityRegistry& entities, ResourceRegistry& resources, EntityID::Flags flags, phys::Position3D position,
 	phys::Orientation3D orientation) const {
-	return spawn(registry, resources, flags, EntityInitializer{}, position, orientation);
+	return spawn(entities, resources, flags, EntityInitializer{}, position, orientation);
 }
 
-Prefab::SpawnedEntities Prefab::spawn(EntityRegistry& registry, ResourceRegistry& resources, EntityID::Flags flags, const EntityInitializer& rootEntityInitializer,
+Prefab::SpawnedEntities Prefab::spawn(EntityRegistry& entities, ResourceRegistry& resources, EntityID::Flags flags, const EntityInitializer& rootEntityInitializer,
 	phys::Position3D position, phys::Orientation3D orientation) const {
 	ParseEntityComponentContext context{};
-	return spawn(registry, resources, context, flags, rootEntityInitializer, position, orientation);
+	return spawn(entities, resources, context, flags, rootEntityInitializer, position, orientation);
 }
 
-Prefab::SpawnedEntities Prefab::spawn(EntityRegistry& registry, ResourceRegistry& resources, ParseEntityComponentContext& context, EntityID::Flags flags,
+Prefab::SpawnedEntities Prefab::spawn(EntityRegistry& entities, ResourceRegistry& resources, ParseEntityComponentContext& context, EntityID::Flags flags,
 	const EntityInitializer& rootEntityInitializer, phys::Position3D position, phys::Orientation3D orientation) const {
 	GREM_PROFILE_FUNCTION();
 
@@ -405,13 +405,13 @@ Prefab::SpawnedEntities Prefab::spawn(EntityRegistry& registry, ResourceRegistry
 		for (const PrefabEntity::ID& id : prefab.entities.front().synchronizedEntityIDs) {
 			*id.initializerAddress = SynchronizedEntityID{.value = synchronizedEntityIDBase + id.relativeID.value};
 		}
-		const auto [rootEntityID, rootSynchronizedEntityID] = spawnEntity(registry, resources, context, prefab.entities.front().entityType, flags,
+		const auto [rootEntityID, rootSynchronizedEntityID] = spawnEntity(entities, resources, context, prefab.entities.front().entityType, flags,
 			Span<const EntityInitializer>{rootEntityInitializer, ComponentInitializersView{.sortedInitializers = prefab.entities.front().sortedComponentInitializers}}, position,
 			orientation);
 		try {
 			result.push_back(SpawnedEntity{rootEntityID, rootSynchronizedEntityID});
 		} catch (...) {
-			registry.destroyEntity(rootEntityID);
+			entities.destroyEntity(rootEntityID);
 			throw;
 		}
 
@@ -419,18 +419,18 @@ Prefab::SpawnedEntities Prefab::spawn(EntityRegistry& registry, ResourceRegistry
 			for (const PrefabEntity::ID& id : entity.synchronizedEntityIDs) {
 				*id.initializerAddress = SynchronizedEntityID{.value = synchronizedEntityIDBase + id.relativeID.value};
 			}
-			const auto [entityID, synchronizedEntityID] = spawnEntity(registry, resources, context, entity.entityType, flags,
+			const auto [entityID, synchronizedEntityID] = spawnEntity(entities, resources, context, entity.entityType, flags,
 				ComponentInitializersView{.sortedInitializers = entity.sortedComponentInitializers}, position, orientation);
 			try {
 				result.push_back(SpawnedEntity{entityID, synchronizedEntityID});
 			} catch (...) {
-				registry.destroyEntity(entityID);
+				entities.destroyEntity(entityID);
 				throw;
 			}
 		}
 	} catch (...) {
 		for (const auto& [entityID, synchronizedEntityID] : result) {
-			registry.destroyEntity(entityID);
+			entities.destroyEntity(entityID);
 		}
 		Error::throwWithNested(Error{formatString("Failed to spawn prefab \"{}\".", prefab.name)});
 	}

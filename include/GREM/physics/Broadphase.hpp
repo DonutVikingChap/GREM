@@ -371,7 +371,7 @@ public:
 	 *
 	 * \param point world-space point to check.
 	 * \param filter collision filter of the point.
-	 * \param entities objects to collide against.
+	 * \param objectEntities objects to collide against.
 	 * \param filterTest test that potential colliders must pass in order to be
 	 *        considered for collision. The default test passes if the filters
 	 *        of both colliders want either collision or response (or both) on
@@ -405,8 +405,9 @@ public:
 	 */
 	GREM_API(physics)
 	bool testPoint(
-		Position<N> point, CollisionFilter filter, execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities,
-		CollisionFilterTest filterTest = {}, FunctionView<bool(EntityID objectID, CollisionFilterTestResult filterTestResult)> callback = [](EntityID) -> bool { return true; },
+		Position<N> point, CollisionFilter filter,
+		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities, CollisionFilterTest filterTest = {},
+		FunctionView<bool(EntityID objectID, CollisionFilterTestResult filterTestResult)> callback = [](EntityID) -> bool { return true; },
 		FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const;
 
 	/**
@@ -417,7 +418,7 @@ public:
 	 * \param shape shape to collide.
 	 * \param filter collision filter of the shape.
 	 * \param transformation world-space transformation of the shape.
-	 * \param entities objects to collide against.
+	 * \param objectEntities objects to collide against.
 	 * \param options collision algorithm options, see
 	 *        CollisionAlgorithmOptions. Should usually be
 	 *        `simulation.resources.getResource<SimulationOptions<N>>().collisionAlgorithmOptions`.
@@ -455,7 +456,7 @@ public:
 	GREM_API(physics)
 	bool testShape(
 		Length1D minPenetrationDepth, ShapeView<N> shape, CollisionFilter filter, const Transformation<N>& transformation,
-		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities,
+		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities,
 		const CollisionAlgorithmOptions<N>& options, CollisionFilterTest filterTest = {},
 		FunctionView<bool(EntityID objectID, CollisionFilterTestResult filterTestResult)> callback = [](EntityID) -> bool { return true; },
 		FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const;
@@ -483,7 +484,7 @@ public:
 	 * \param shape shape to collide.
 	 * \param filter collision filter of the shape.
 	 * \param transformation world-space transformation of the shape.
-	 * \param entities objects to collide against.
+	 * \param objectEntities objects to collide against.
 	 * \param options collision algorithm options, see
 	 *        CollisionAlgorithmOptions. Should usually be
 	 *        `simulation.resources.getResource<SimulationOptions<N>>().collisionAlgorithmOptions`.
@@ -521,7 +522,7 @@ public:
 	GREM_API(physics)
 	bool collide(
 		ShapeView<N> shape, CollisionFilter filter, const Transformation<N>& transformation,
-		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities,
+		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities,
 		const CollisionAlgorithmOptions<N>& options, CollisionFilterTest filterTest = {},
 		FunctionView<bool(const CollisionResult& collision)> callback = [](const CollisionResult&) -> bool { return true; },
 		FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const;
@@ -566,7 +567,7 @@ public:
 	 *
 	 * \param ray ray to cast.
 	 * \param filter collision filter of the ray.
-	 * \param entities objects to collide against.
+	 * \param objectEntities objects to collide against.
 	 * \param filterTest test that potential colliders must pass in order to be
 	 *        considered for collision. The default test passes if the filters
 	 *        of both colliders want either collision or response (or both) on
@@ -600,8 +601,9 @@ public:
 	 */
 	GREM_API(physics)
 	bool raycast(
-		const Ray<N>& ray, CollisionFilter filter, execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities,
-		CollisionFilterTest filterTest = {}, FunctionView<bool(const RaycastResult& hit)> callback = [](const RaycastResult&) -> bool { return true; },
+		const Ray<N>& ray, CollisionFilter filter,
+		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities, CollisionFilterTest filterTest = {},
+		FunctionView<bool(const RaycastResult& hit)> callback = [](const RaycastResult&) -> bool { return true; },
 		FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const;
 
 	/**
@@ -611,7 +613,7 @@ public:
 	 *
 	 * \param ray ray to cast.
 	 * \param filter collision filter of the ray.
-	 * \param entities objects to collide against.
+	 * \param objectEntities objects to collide against.
 	 * \param filterTest test that potential colliders must pass in order to be
 	 *        considered for collision. The default test passes if the filters
 	 *        of both colliders want either collision or response (or both) on
@@ -638,11 +640,12 @@ public:
 	 *       will be considered for collision.
 	 */
 	[[nodiscard]] Optional<RaycastResult> raycastClosestHit(
-		const Ray<N>& ray, CollisionFilter filter, execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities,
-		CollisionFilterTest filterTest = {}, FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const {
+		const Ray<N>& ray, CollisionFilter filter,
+		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities, CollisionFilterTest filterTest = {},
+		FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const {
 		Optional<RaycastResult> result{};
 		raycast(
-			ray, filter, entities, filterTest,
+			ray, filter, objectEntities, filterTest,
 			[&](const RaycastResult& hit) -> bool {
 				if (hit.distance == 0) {
 					result = hit;
@@ -664,7 +667,7 @@ public:
 	 *
 	 * \param ray ray to cast.
 	 * \param filter collision filter of the ray.
-	 * \param entities objects to collide against.
+	 * \param objectEntities objects to collide against.
 	 * \param filterTest test that potential colliders must pass in order to be
 	 *        considered for collision. The default test passes if the filters
 	 *        of both colliders want either collision or response (or both) on
@@ -691,11 +694,12 @@ public:
 	 *       will be considered for collision.
 	 */
 	[[nodiscard]] Optional<RaycastResult> raycastAnyHit(
-		const Ray<N>& ray, CollisionFilter filter, execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities,
-		CollisionFilterTest filterTest = {}, FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const {
+		const Ray<N>& ray, CollisionFilter filter,
+		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities, CollisionFilterTest filterTest = {},
+		FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const {
 		Optional<RaycastResult> result{};
 		raycast(
-			ray, filter, entities, filterTest,
+			ray, filter, objectEntities, filterTest,
 			[&](const RaycastResult& hit) -> bool {
 				result = hit;
 				return true;
@@ -747,7 +751,7 @@ public:
 	 * \param transformation world-space transformation of the shape.
 	 * \param direction direction to cast in.
 	 * \param maxDistance maximum hit distance. Must be non-negative.
-	 * \param entities objects to collide against.
+	 * \param objectEntities objects to collide against.
 	 * \param options collision algorithm options, see
 	 *        CollisionAlgorithmOptions. Should usually be
 	 *        `simulation.resources.getResource<SimulationOptions<N>>().collisionAlgorithmOptions`.
@@ -785,7 +789,7 @@ public:
 	GREM_API(physics)
 	bool shapecast(
 		ConvexShapeView<N> convexShape, CollisionFilter filter, const Transformation<N>& transformation, Direction<N> direction, Distance maxDistance,
-		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities,
+		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities,
 		const CollisionAlgorithmOptions<N>& options, CollisionFilterTest filterTest = {},
 		FunctionView<bool(const ShapecastResult& hit)> callback = [](const ShapecastResult&) -> bool { return true; },
 		FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const;
@@ -800,7 +804,7 @@ public:
 	 * \param transformation world-space transformation of the shape.
 	 * \param direction direction to cast in.
 	 * \param maxDistance maximum hit distance. Must be non-negative.
-	 * \param entities objects to collide against.
+	 * \param objectEntities objects to collide against.
 	 * \param options collision algorithm options, see
 	 *        CollisionAlgorithmOptions. Should usually be
 	 *        `simulation.resources.getResource<SimulationOptions<N>>().collisionAlgorithmOptions`.
@@ -831,12 +835,12 @@ public:
 	 */
 	[[nodiscard]] Optional<ShapecastResult> shapecastClosestHit(
 		ConvexShapeView<N> convexShape, CollisionFilter filter, const Transformation<N>& transformation, Direction<N> direction, Distance maxDistance,
-		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities,
+		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities,
 		const CollisionAlgorithmOptions<N>& options, CollisionFilterTest filterTest = {},
 		FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const {
 		Optional<ShapecastResult> result{};
 		shapecast(
-			convexShape, filter, transformation, direction, maxDistance, entities, options, filterTest,
+			convexShape, filter, transformation, direction, maxDistance, objectEntities, options, filterTest,
 			[&](const ShapecastResult& hit) -> bool {
 				if (hit.distance == 0) {
 					result = hit;
@@ -861,7 +865,7 @@ public:
 	 * \param transformation world-space transformation of the shape.
 	 * \param direction direction to cast in.
 	 * \param maxDistance maximum hit distance. Must be non-negative.
-	 * \param entities objects to collide against.
+	 * \param objectEntities objects to collide against.
 	 * \param options collision algorithm options, see
 	 *        CollisionAlgorithmOptions. Should usually be
 	 *        `simulation.resources.getResource<SimulationOptions<N>>().collisionAlgorithmOptions`.
@@ -892,12 +896,12 @@ public:
 	 */
 	[[nodiscard]] Optional<ShapecastResult> shapecastAnyHit(
 		ConvexShapeView<N> convexShape, CollisionFilter filter, const Transformation<N>& transformation, Direction<N> direction, Distance maxDistance,
-		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities,
+		execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities,
 		const CollisionAlgorithmOptions<N>& options, CollisionFilterTest filterTest = {},
 		FunctionView<bool(EntityID objectID)> predicate = [](EntityID) -> bool { return true; }) const {
 		Optional<ShapecastResult> result{};
 		shapecast(
-			convexShape, filter, transformation, direction, maxDistance, entities, options, filterTest,
+			convexShape, filter, transformation, direction, maxDistance, objectEntities, options, filterTest,
 			[&](const ShapecastResult& hit) -> bool {
 				result = hit;
 				return true;

@@ -85,8 +85,8 @@ struct ContactManifoldInvalidation {
 	ArrayList<ContactIndex> affectedContacts{};
 };
 
-GREM_API(physics) void updateBroadphase2D(EntityRegistry2D& registry, ResourceRegistry2D& resources);
-GREM_API(physics) void updateBroadphase3D(EntityRegistry3D& registry, ResourceRegistry3D& resources);
+GREM_API(physics) void updateBroadphase2D(EntityRegistry2D& entities, ResourceRegistry2D& resources);
+GREM_API(physics) void updateBroadphase3D(EntityRegistry3D& entities, ResourceRegistry3D& resources);
 
 GREM_API(physics) void scheduleStep2D(Scheduler2D& scheduler, const SimulationOptions2D& simulationOptions, const ScheduleStepOptions2D& scheduleStepOptions);
 GREM_API(physics) void scheduleStep3D(Scheduler3D& scheduler, const SimulationOptions3D& simulationOptions, const ScheduleStepOptions3D& scheduleStepOptions);

@@ -28,7 +28,7 @@ inline constexpr size_t SNAPSHOT_BUFFER_WINDOW_SIZE = 30;
 inline constexpr size_t SNAPSHOT_BUFFER_WINDOW_MARGIN = 2;
 
 struct SnapshotView {
-	const EntityRegistry& registry;
+	const EntityRegistry& entities;
 	const ResourceRegistry& resources;
 };
 
@@ -48,11 +48,11 @@ struct Snapshot {
 	};
 
 	TickIndex tickIndex{};
-	EntityRegistry registry{};
+	EntityRegistry entities{};
 	ResourceRegistry resources{};
 
 	operator SnapshotView() const noexcept {
-		return SnapshotView{.registry = registry, .resources = resources};
+		return SnapshotView{.entities = entities, .resources = resources};
 	}
 };
 
@@ -64,19 +64,19 @@ struct InterpolatedEntityView {
 
 	template <exec::component T>
 	[[nodiscard]] GREM_ALWAYS_INLINE bool hasComponent() const {
-		const bool result = snapshotA.registry.hasComponent<T>(entityIDs.first);
-		GREM_ASSERT(result == snapshotB.registry.hasComponent<T>(entityIDs.second));
+		const bool result = snapshotA.entities.hasComponent<T>(entityIDs.first);
+		GREM_ASSERT(result == snapshotB.entities.hasComponent<T>(entityIDs.second));
 		return result;
 	}
 
 	template <exec::component T>
 	[[nodiscard]] GREM_ALWAYS_INLINE const T& getOldComponent() const {
-		return snapshotA.registry.getComponent<T>(entityIDs.first);
+		return snapshotA.entities.getComponent<T>(entityIDs.first);
 	}
 
 	template <exec::component T>
 	[[nodiscard]] GREM_ALWAYS_INLINE const T& getNewComponent() const {
-		return snapshotB.registry.getComponent<T>(entityIDs.second);
+		return snapshotB.entities.getComponent<T>(entityIDs.second);
 	}
 
 	template <exec::component T>
@@ -98,12 +98,12 @@ struct InterpolatedEntityView {
 
 	template <auto Member>
 	[[nodiscard]] GREM_ALWAYS_INLINE const auto& getOldAttribute() const {
-		return snapshotA.registry.getComponent<meta::member_pointer_object_type_t<Member>>(entityIDs.first).*Member;
+		return snapshotA.entities.getComponent<meta::member_pointer_object_type_t<Member>>(entityIDs.first).*Member;
 	}
 
 	template <auto Member>
 	[[nodiscard]] GREM_ALWAYS_INLINE const auto& getNewAttribute() const {
-		return snapshotB.registry.getComponent<meta::member_pointer_object_type_t<Member>>(entityIDs.second).*Member;
+		return snapshotB.entities.getComponent<meta::member_pointer_object_type_t<Member>>(entityIDs.second).*Member;
 	}
 
 	template <auto Member>
@@ -135,11 +135,11 @@ struct SnapshotInterpolationView {
 		const SynchronizedEntityMap& synchronizedEntityMapA = snapshotA.resources.getResource<SynchronizedEntityMap>();
 		const SynchronizedEntityMap& synchronizedEntityMapB = snapshotB.resources.getResource<SynchronizedEntityMap>();
 		if (const auto itB = synchronizedEntityMapB.synchronizedEntityMappings.find(synchronizedEntityID);
-			itB != synchronizedEntityMapB.synchronizedEntityMappings.end() && snapshotB.registry.containsEntity(itB->second.id)) {
-			GREM_ASSERT(snapshotB.registry.getComponent<EntityType>(itB->second.id) == itB->second.type);
+			itB != synchronizedEntityMapB.synchronizedEntityMappings.end() && snapshotB.entities.containsEntity(itB->second.id)) {
+			GREM_ASSERT(snapshotB.entities.getComponent<EntityType>(itB->second.id) == itB->second.type);
 			if (const auto itA = synchronizedEntityMapA.synchronizedEntityMappings.find(synchronizedEntityID);
-				itA != synchronizedEntityMapA.synchronizedEntityMappings.end() && snapshotA.registry.containsEntity(itA->second.id)) {
-				GREM_ASSERT(snapshotA.registry.getComponent<EntityType>(itA->second.id) == itA->second.type);
+				itA != synchronizedEntityMapA.synchronizedEntityMappings.end() && snapshotA.entities.containsEntity(itA->second.id)) {
+				GREM_ASSERT(snapshotA.entities.getComponent<EntityType>(itA->second.id) == itA->second.type);
 				if (itA->second.type == itB->second.type) {
 					return InterpolatedEntityView{
 						.snapshotA = snapshotA,
@@ -157,8 +157,8 @@ struct SnapshotInterpolationView {
 			};
 		}
 		if (const auto itA = synchronizedEntityMapA.synchronizedEntityMappings.find(synchronizedEntityID);
-			itA != synchronizedEntityMapA.synchronizedEntityMappings.end() && snapshotA.registry.containsEntity(itA->second.id)) {
-			GREM_ASSERT(snapshotA.registry.getComponent<EntityType>(itA->second.id) == itA->second.type);
+			itA != synchronizedEntityMapA.synchronizedEntityMappings.end() && snapshotA.entities.containsEntity(itA->second.id)) {
+			GREM_ASSERT(snapshotA.entities.getComponent<EntityType>(itA->second.id) == itA->second.type);
 			return InterpolatedEntityView{
 				.snapshotA = snapshotA,
 				.snapshotB = snapshotA,
@@ -173,11 +173,11 @@ struct SnapshotInterpolationView {
 		const SynchronizedEntityMap& synchronizedEntityMapA = snapshotA.resources.getResource<SynchronizedEntityMap>();
 		const SynchronizedEntityMap& synchronizedEntityMapB = snapshotB.resources.getResource<SynchronizedEntityMap>();
 		if (const auto itB = synchronizedEntityMapB.synchronizedEntityMappings.find(synchronizedEntityID);
-			itB != synchronizedEntityMapB.synchronizedEntityMappings.end() && itB->second.type == entityType && snapshotB.registry.containsEntity(itB->second.id)) {
-			GREM_ASSERT(snapshotB.registry.getComponent<EntityType>(itB->second.id) == itB->second.type);
+			itB != synchronizedEntityMapB.synchronizedEntityMappings.end() && itB->second.type == entityType && snapshotB.entities.containsEntity(itB->second.id)) {
+			GREM_ASSERT(snapshotB.entities.getComponent<EntityType>(itB->second.id) == itB->second.type);
 			if (const auto itA = synchronizedEntityMapA.synchronizedEntityMappings.find(synchronizedEntityID);
-				itA != synchronizedEntityMapA.synchronizedEntityMappings.end() && itA->second.type == entityType && snapshotA.registry.containsEntity(itA->second.id)) {
-				GREM_ASSERT(snapshotA.registry.getComponent<EntityType>(itA->second.id) == itA->second.type);
+				itA != synchronizedEntityMapA.synchronizedEntityMappings.end() && itA->second.type == entityType && snapshotA.entities.containsEntity(itA->second.id)) {
+				GREM_ASSERT(snapshotA.entities.getComponent<EntityType>(itA->second.id) == itA->second.type);
 				return InterpolatedEntityView{
 					.snapshotA = snapshotA,
 					.snapshotB = snapshotB,
@@ -193,8 +193,8 @@ struct SnapshotInterpolationView {
 			};
 		}
 		if (const auto itA = synchronizedEntityMapA.synchronizedEntityMappings.find(synchronizedEntityID);
-			itA != synchronizedEntityMapA.synchronizedEntityMappings.end() && itA->second.type == entityType && snapshotA.registry.containsEntity(itA->second.id)) {
-			GREM_ASSERT(snapshotA.registry.getComponent<EntityType>(itA->second.id) == itA->second.type);
+			itA != synchronizedEntityMapA.synchronizedEntityMappings.end() && itA->second.type == entityType && snapshotA.entities.containsEntity(itA->second.id)) {
+			GREM_ASSERT(snapshotA.entities.getComponent<EntityType>(itA->second.id) == itA->second.type);
 			return InterpolatedEntityView{
 				.snapshotA = snapshotA,
 				.snapshotB = snapshotA,

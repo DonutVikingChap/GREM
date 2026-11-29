@@ -29,17 +29,17 @@ namespace grem::physics {
 
 template <size_t N>
 bool Broadphase<N>::testPoint(Position<N> point, CollisionFilter filter,
-	execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities, CollisionFilterTest filterTest,
+	execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities, CollisionFilterTest filterTest,
 	FunctionView<bool(EntityID objectID, CollisionFilterTestResult filterTestResult)> callback, FunctionView<bool(EntityID objectID)> predicate) const {
 	GREM_PROFILE_FUNCTION();
 
 	bool foundCollision = false;
 	traverseEntities(
 		[&](const EntityID& objectID) -> bool {
-			if (!entities.containsEntity(objectID) || !entities.template getComponent<ObjectBounds<N>>(objectID).boundingBox.contains(point) || !predicate(objectID)) {
+			if (!objectEntities.containsEntity(objectID) || !objectEntities.template getComponent<ObjectBounds<N>>(objectID).boundingBox.contains(point) || !predicate(objectID)) {
 				return false;
 			}
-			const auto& [entityIDB, positionB, orientationB, scaleB, colliderB, boundsB] = entities[objectID];
+			const auto& [entityIDB, positionB, orientationB, scaleB, colliderB, boundsB] = objectEntities[objectID];
 			const Transformation<N> transformationB = translateRotateScale(positionB, orientationB, scaleB);
 			if (const CollisionFilterTestResult filterTestResult = physics::containsPoint(point, filter, colliderB, transformationB, filterTest)) {
 				foundCollision = true;
@@ -53,8 +53,8 @@ bool Broadphase<N>::testPoint(Position<N> point, CollisionFilter filter,
 
 template <size_t N>
 bool Broadphase<N>::testShape(Length1D minPenetrationDepth, ShapeView<N> shape, CollisionFilter filter, const Transformation<N>& transformation,
-	execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities, const CollisionAlgorithmOptions<N>& options,
-	CollisionFilterTest filterTest, FunctionView<bool(EntityID objectID, CollisionFilterTestResult filterTestResult)> callback,
+	execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities,
+	const CollisionAlgorithmOptions<N>& options, CollisionFilterTest filterTest, FunctionView<bool(EntityID objectID, CollisionFilterTestResult filterTestResult)> callback,
 	FunctionView<bool(EntityID objectID)> predicate) const {
 	GREM_PROFILE_FUNCTION();
 
@@ -64,7 +64,7 @@ bool Broadphase<N>::testShape(Length1D minPenetrationDepth, ShapeView<N> shape, 
 		if (!predicate(objectID)) {
 			return false;
 		}
-		const auto& [entityIDB, positionB, orientationB, scaleB, colliderB, boundsB] = entities[objectID];
+		const auto& [entityIDB, positionB, orientationB, scaleB, colliderB, boundsB] = objectEntities[objectID];
 		const Transformation<N> transformationB = translateRotateScale(positionB, orientationB, scaleB);
 		arena.release();
 		if (const CollisionFilterTestResult filterTestResult = CollisionAlgorithm<N>::chooseImplementation(shape, colliderB.shape)
@@ -79,7 +79,7 @@ bool Broadphase<N>::testShape(Length1D minPenetrationDepth, ShapeView<N> shape, 
 		const Box<N> expandedShapeBoundingBox = shapeBoundingBox->getExpanded(options.maxCollisionTouchingDistance * Scalar{2});
 		traverseEntities(
 			[&](const EntityID& objectID) -> bool {
-				if (entities.containsEntity(objectID) && intersects(entities.template getComponent<ObjectBounds<N>>(objectID).boundingBox, expandedShapeBoundingBox)) {
+				if (objectEntities.containsEntity(objectID) && intersects(objectEntities.template getComponent<ObjectBounds<N>>(objectID).boundingBox, expandedShapeBoundingBox)) {
 					return testObject(objectID);
 				}
 				return false;
@@ -87,7 +87,7 @@ bool Broadphase<N>::testShape(Length1D minPenetrationDepth, ShapeView<N> shape, 
 			[&](const Box<N>& boundingBox) -> bool { return intersects(boundingBox, expandedShapeBoundingBox); });
 	} else {
 		traverseEntities([&](const EntityID& objectID) -> bool {
-			if (entities.containsEntity(objectID)) {
+			if (objectEntities.containsEntity(objectID)) {
 				return testObject(objectID);
 			}
 			return false;
@@ -98,8 +98,9 @@ bool Broadphase<N>::testShape(Length1D minPenetrationDepth, ShapeView<N> shape, 
 
 template <size_t N>
 bool Broadphase<N>::collide(ShapeView<N> shape, CollisionFilter filter, const Transformation<N>& transformation,
-	execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities, const CollisionAlgorithmOptions<N>& options,
-	CollisionFilterTest filterTest, FunctionView<bool(const CollisionResult& collision)> callback, FunctionView<bool(EntityID objectID)> predicate) const {
+	execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities,
+	const CollisionAlgorithmOptions<N>& options, CollisionFilterTest filterTest, FunctionView<bool(const CollisionResult& collision)> callback,
+	FunctionView<bool(EntityID objectID)> predicate) const {
 	GREM_PROFILE_FUNCTION();
 
 	Arena<8192> arena{};
@@ -108,7 +109,7 @@ bool Broadphase<N>::collide(ShapeView<N> shape, CollisionFilter filter, const Tr
 		if (!predicate(objectID)) {
 			return false;
 		}
-		const auto& [entityIDB, positionB, orientationB, scaleB, colliderB, boundsB] = entities[objectID];
+		const auto& [entityIDB, positionB, orientationB, scaleB, colliderB, boundsB] = objectEntities[objectID];
 		const Transformation<N> transformationB = translateRotateScale(positionB, orientationB, scaleB);
 		bool exitedEarly = false;
 		arena.release();
@@ -127,7 +128,7 @@ bool Broadphase<N>::collide(ShapeView<N> shape, CollisionFilter filter, const Tr
 		const Box<N> expandedShapeBoundingBox = shapeBoundingBox->getExpanded(options.maxCollisionTouchingDistance * Scalar{2});
 		traverseEntities(
 			[&](const EntityID& objectID) -> bool {
-				if (entities.containsEntity(objectID) && intersects(entities.template getComponent<ObjectBounds<N>>(objectID).boundingBox, expandedShapeBoundingBox)) {
+				if (objectEntities.containsEntity(objectID) && intersects(objectEntities.template getComponent<ObjectBounds<N>>(objectID).boundingBox, expandedShapeBoundingBox)) {
 					return testObject(objectID);
 				}
 				return false;
@@ -135,7 +136,7 @@ bool Broadphase<N>::collide(ShapeView<N> shape, CollisionFilter filter, const Tr
 			[&](const Box<N>& boundingBox) -> bool { return intersects(boundingBox, expandedShapeBoundingBox); });
 	} else {
 		traverseEntities([&](const EntityID& objectID) -> bool {
-			if (entities.containsEntity(objectID)) {
+			if (objectEntities.containsEntity(objectID)) {
 				return testObject(objectID);
 			}
 			return false;
@@ -146,17 +147,17 @@ bool Broadphase<N>::collide(ShapeView<N> shape, CollisionFilter filter, const Tr
 
 template <size_t N>
 bool Broadphase<N>::raycast(const Ray<N>& ray, CollisionFilter filter,
-	execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities, CollisionFilterTest filterTest,
+	execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities, CollisionFilterTest filterTest,
 	FunctionView<bool(const RaycastResult& hit)> callback, FunctionView<bool(EntityID objectID)> predicate) const {
 	GREM_PROFILE_FUNCTION();
 
 	bool foundCollision = false;
 	traverseEntities(
 		[&](const EntityID& objectID) -> bool {
-			if (!entities.containsEntity(objectID) || !entities.template getComponent<ObjectBounds<N>>(objectID).boundingBox.intersects(ray) || !predicate(objectID)) {
+			if (!objectEntities.containsEntity(objectID) || !objectEntities.template getComponent<ObjectBounds<N>>(objectID).boundingBox.intersects(ray) || !predicate(objectID)) {
 				return false;
 			}
-			const auto& [entityIDB, positionB, orientationB, scaleB, colliderB, boundsB] = entities[objectID];
+			const auto& [entityIDB, positionB, orientationB, scaleB, colliderB, boundsB] = objectEntities[objectID];
 			const Transformation<N> transformationB = translateRotateScale(positionB, orientationB, scaleB);
 			const auto [raycastResult, filterTestResult] = physics::raycast(ray, filter, colliderB, transformationB, filterTest);
 			GREM_MATCH(raycastResult) {
@@ -190,8 +191,9 @@ bool Broadphase<N>::raycast(const Ray<N>& ray, CollisionFilter filter,
 
 template <size_t N>
 bool Broadphase<N>::shapecast(ConvexShapeView<N> convexShape, CollisionFilter filter, const Transformation<N>& transformation, Direction<N> direction, Distance maxDistance,
-	execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> entities, const CollisionAlgorithmOptions<N>& options,
-	CollisionFilterTest filterTest, FunctionView<bool(const ShapecastResult& hit)> callback, FunctionView<bool(EntityID objectID)> predicate) const {
+	execution::Entities<const Position<N>, const Orientation<N>, const Scale<N>, const Collider<N>, const ObjectBounds<N>> objectEntities,
+	const CollisionAlgorithmOptions<N>& options, CollisionFilterTest filterTest, FunctionView<bool(const ShapecastResult& hit)> callback,
+	FunctionView<bool(EntityID objectID)> predicate) const {
 	GREM_PROFILE_FUNCTION();
 
 	const Optional<Box<N>> convexShapeBoundingBox = convexShape.getBoundingBox(transformation);
@@ -206,11 +208,11 @@ bool Broadphase<N>::shapecast(ConvexShapeView<N> convexShape, CollisionFilter fi
 	bool foundCollision = false;
 	traverseEntities(
 		[&](const EntityID& objectID) -> bool {
-			if (!entities.containsEntity(objectID) || !entities.template getComponent<ObjectBounds<N>>(objectID).boundingBox.getExpanded(rayExpansion).intersects(ray) ||
-				!predicate(objectID)) {
+			if (!objectEntities.containsEntity(objectID) ||
+				!objectEntities.template getComponent<ObjectBounds<N>>(objectID).boundingBox.getExpanded(rayExpansion).intersects(ray) || !predicate(objectID)) {
 				return false;
 			}
-			const auto& [entityIDB, positionB, orientationB, scaleB, colliderB, boundsB] = entities[objectID];
+			const auto& [entityIDB, positionB, orientationB, scaleB, colliderB, boundsB] = objectEntities[objectID];
 			const Transformation<N> transformationB = translateRotateScale(positionB, orientationB, scaleB);
 			const auto [shapecastResult, filterTestResult] =
 				physics::shapecast(convexShape, filter, transformation, colliderB, transformationB, direction, maxDistance, options, filterTest);
