@@ -60,12 +60,12 @@ public:
 		commandHistoryIndex = commandHistory.size();
 	}
 
-	[[nodiscard]] const OrderedMap<String, Command, LessThan>& getCommands() const noexcept {
+	[[nodiscard]] const OrderedMap<String, Command, TransparentLessThan<StringView>>& getCommands() const noexcept {
 		return commands;
 	}
 
 private:
-	OrderedMap<String, Command, LessThan> commands{};
+	OrderedMap<String, Command, TransparentLessThan<StringView>> commands{};
 	ArrayList<String> commandHistory{};
 	size_t commandHistoryIndex = 0;
 };

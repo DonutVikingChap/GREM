@@ -422,7 +422,7 @@ public:
 	}
 
 	template <typename P>
-	constexpr Pair<iterator, bool> insert(P&& value) requires(std::is_constructible_v<value_type, P &&>) {
+	constexpr Pair<iterator, bool> insert(P&& value) requires(std::is_constructible_v<value_type, P&&>) {
 		return emplace(std::forward<P>(value));
 	}
 
@@ -462,7 +462,7 @@ public:
 
 	template <typename K, typename... Args>
 	constexpr Pair<iterator, bool> try_emplace(K&& k, Args&&... args)
-		requires(!std::is_convertible_v<K &&, const_iterator> && !std::is_convertible_v<K &&, iterator> && IS_TRANSPARENT) {
+		requires(IS_TRANSPARENT && !std::is_convertible_v<K&&, const_iterator> && !std::is_convertible_v<K&&, iterator>) {
 		return insertAndConstruct(std::forward<K>(k), std::forward<Args>(args)...);
 	}
 

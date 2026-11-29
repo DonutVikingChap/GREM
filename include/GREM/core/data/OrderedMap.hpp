@@ -128,7 +128,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] T& operator[](K&& x) requires(requires { typename Compare::is_transparent; }) {
+	[[nodiscard]] T& operator[](K&& x) requires(Base::IS_TRANSPARENT) {
 		return try_emplace(std::forward<K>(x)).first->second;
 	}
 
@@ -213,8 +213,7 @@ public:
 	}
 
 	template <typename K, typename... Args>
-	Pair<iterator, bool> try_emplace(K&& k, Args&&... args)
-		requires(!std::is_convertible_v<K &&, const_iterator> && !std::is_convertible_v<K &&, iterator> && requires { typename Compare::is_transparent; }) {
+	Pair<iterator, bool> try_emplace(K&& k, Args&&... args) requires(Base::IS_TRANSPARENT && !std::is_convertible_v<K&&, const_iterator> && !std::is_convertible_v<K&&, iterator>) {
 		const auto [first, last] = equal_range(k);
 		if (first != last) {
 			return {first, false};
@@ -236,7 +235,7 @@ public:
 	}
 
 	template <typename K, typename... Args>
-	iterator try_emplace(const_iterator hint, K&& k, Args&&... args) {
+	iterator try_emplace(const_iterator hint, K&& k, Args&&... args) requires(Base::IS_TRANSPARENT) {
 		(void)hint;
 		return try_emplace(std::forward<K>(k), std::forward<Args>(args)...);
 	}
@@ -259,7 +258,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] iterator find(K&& x) noexcept {
+	[[nodiscard]] iterator find(K&& x) noexcept requires(Base::IS_TRANSPARENT) {
 		if (const auto [first, last] = equal_range(std::forward<K>(x)); first != last) {
 			return first;
 		}
@@ -274,7 +273,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] const_iterator find(K&& x) const noexcept {
+	[[nodiscard]] const_iterator find(K&& x) const noexcept requires(Base::IS_TRANSPARENT) {
 		if (const auto [first, last] = equal_range(std::forward<K>(x)); first != last) {
 			return first;
 		}

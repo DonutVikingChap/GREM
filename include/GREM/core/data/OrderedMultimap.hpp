@@ -24,6 +24,9 @@ namespace grem {
 
 template <typename Key, typename T, typename Compare = std::less<Key>, typename Allocator = std::allocator<Pair<Key, T>>>
 class OrderedMultimap {
+protected:
+	static constexpr bool IS_TRANSPARENT = requires { typename Compare::is_transparent; };
+
 public:
 	using key_type = Key;
 	using mapped_type = T;
@@ -463,7 +466,7 @@ public:
 	}
 
 	template <typename K>
-	size_type erase(K&& x) requires(requires { typename Compare::is_transparent; }) {
+	size_type erase(K&& x) requires(IS_TRANSPARENT && !std::is_convertible_v<K, iterator> && !std::is_convertible_v<K, const_iterator>) {
 		const auto [first, last] = equal_range(std::forward<K>(x));
 		return eraseN(static_cast<size_type>(first - cbegin()), static_cast<size_type>(last - first));
 	}
@@ -498,7 +501,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] size_type count(K&& x) const noexcept requires(requires { typename Compare::is_transparent; }) {
+	[[nodiscard]] size_type count(K&& x) const noexcept requires(IS_TRANSPARENT) {
 		const auto [first, last] = equal_range(std::forward<K>(x));
 		return static_cast<size_type>(last - first);
 	}
@@ -508,7 +511,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] bool contains(K&& x) const noexcept {
+	[[nodiscard]] bool contains(K&& x) const noexcept requires(IS_TRANSPARENT) {
 		return count(std::forward<K>(x)) > 0;
 	}
 
@@ -518,7 +521,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] Pair<iterator, iterator> equal_range(K&& x) noexcept {
+	[[nodiscard]] Pair<iterator, iterator> equal_range(K&& x) noexcept requires(IS_TRANSPARENT) {
 		const auto [first, last] = std::equal_range(begin(), end(), std::forward<K>(x), CompareWrapper{key_comp()});
 		return {first, last};
 	}
@@ -529,7 +532,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] Pair<const_iterator, const_iterator> equal_range(K&& x) const noexcept {
+	[[nodiscard]] Pair<const_iterator, const_iterator> equal_range(K&& x) const noexcept requires(IS_TRANSPARENT) {
 		const auto [first, last] = std::equal_range(begin(), end(), std::forward<K>(x), CompareWrapper{key_comp()});
 		return {first, last};
 	}
@@ -539,7 +542,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] iterator lower_bound(K&& x) noexcept {
+	[[nodiscard]] iterator lower_bound(K&& x) noexcept requires(IS_TRANSPARENT) {
 		return std::lower_bound(begin(), end(), std::forward<K>(x), CompareWrapper{key_comp()});
 	}
 
@@ -548,7 +551,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] const_iterator lower_bound(K&& x) const noexcept {
+	[[nodiscard]] const_iterator lower_bound(K&& x) const noexcept requires(IS_TRANSPARENT) {
 		return std::lower_bound(begin(), end(), std::forward<K>(x), CompareWrapper{key_comp()});
 	}
 
@@ -557,7 +560,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] iterator upper_bound(K&& x) noexcept {
+	[[nodiscard]] iterator upper_bound(K&& x) noexcept requires(IS_TRANSPARENT) {
 		return std::upper_bound(begin(), end(), std::forward<K>(x), CompareWrapper{key_comp()});
 	}
 
@@ -566,7 +569,7 @@ public:
 	}
 
 	template <typename K>
-	[[nodiscard]] const_iterator upper_bound(K&& x) const noexcept {
+	[[nodiscard]] const_iterator upper_bound(K&& x) const noexcept requires(IS_TRANSPARENT) {
 		return std::upper_bound(begin(), end(), std::forward<K>(x), CompareWrapper{key_comp()});
 	}
 
