@@ -138,6 +138,16 @@ public:
 	}
 };
 
+template <typename T>
+class TransparentLessThan {
+public:
+	using is_transparent = void;
+
+	[[nodiscard]] constexpr bool operator()(const T& a, const T& b) const {
+		return a < b;
+	}
+};
+
 [[nodiscard]] constexpr std::size_t combineHashes(std::size_t hash, convertible_to<std::size_t> auto... otherHashes) {
 	((hash ^= std::size_t{otherHashes} + (hash << 6) + (hash >> 2)), ...);
 	return hash;
