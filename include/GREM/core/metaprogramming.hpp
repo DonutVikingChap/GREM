@@ -1572,6 +1572,27 @@ static_assert(aggregate_field_name_v<0, detail::TestStruct> == "myFieldABC");
 static_assert(aggregate_field_name_v<1, detail::TestStruct> == "myField123");
 
 /**
+ * Execute a function for each field name of an aggregate.
+ *
+ * \tparam Aggregate type to iterate the field names of.
+ *
+ * \param fn function to execute. Must accept an object of type `StringView`
+ *        as a parameter.
+ *
+ * \warning Only aggregate sizes up to 32 are supported. If the function is
+ *          instantiated with an aggregate type containing more than 32 fields,
+ *          the program is ill-formed.
+ *
+ * \throws any exception thrown by fn.
+ */
+template <typename Aggregate>
+constexpr void forEachFieldName(auto fn) {
+	forEachFieldIndex<Aggregate>([fn](auto index) -> void { //
+		fn(StringView{aggregate_field_name_v<index, Aggregate>});
+	});
+}
+
+/**
  * Execute a function for each field index of an aggregate, also including the
  * field name.
  *
