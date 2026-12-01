@@ -15,8 +15,7 @@ namespace grem::graphics {
 /**
  * Region of a render target.
  */
-class Viewport {
-public:
+struct Viewport {
 	/**
 	 * Rectangular region of the viewport in the render target, in pixels.
 	 */
