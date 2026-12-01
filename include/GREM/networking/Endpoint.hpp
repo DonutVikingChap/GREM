@@ -189,6 +189,24 @@ public:
 	[[nodiscard]] GREM_API(networking) static IPv4Address getLocalAddress();
 
 	/**
+	 * Create an IPv4 address from an array of 4 bytes in network byte order.
+	 *
+	 * \param bytes array of bytes in network byte order to construct the
+	 *        address from.
+	 *
+	 * \return an IPv4 address converted from the given array of bytes.
+	 */
+	[[nodiscard]] static constexpr IPv4Address fromBigEndianBytes(const Array<uint8_t, 4>& bytes) noexcept {
+		return IPv4Address{bytes[0], bytes[1], bytes[2], bytes[3]};
+	}
+
+	/**
+	 * Construct a default zeroed IPv4 address that is equal to the ANY address
+	 * (0.0.0.0).
+	 */
+	constexpr IPv4Address() noexcept = default;
+
+	/**
 	 * Construct an IPv4 address from a native in_addr structure.
 	 *
 	 * \param sin_addr in_addr structure to construct the IPv4 address from.
@@ -208,14 +226,14 @@ public:
 	constexpr IPv4Address(uint8_t byte0, uint8_t byte1, uint8_t byte2, uint8_t byte3) noexcept
 #ifdef _WIN32
 		: sin_addr{.S_un{.S_addr = (static_cast<uint32_t>(byte3) << 24) | //
-	                               (static_cast<uint32_t>(byte2) << 16) | //
-	                               (static_cast<uint32_t>(byte1) << 8) |  //
-	                               (static_cast<uint32_t>(byte0) << 0)}}
+		                           (static_cast<uint32_t>(byte2) << 16) | //
+		                           (static_cast<uint32_t>(byte1) << 8) |  //
+		                           (static_cast<uint32_t>(byte0) << 0)}}
 #else
 		: sin_addr{.s_addr = (static_cast<uint32_t>(byte3) << 24) | //
-	                         (static_cast<uint32_t>(byte2) << 16) | //
-	                         (static_cast<uint32_t>(byte1) << 8) |  //
-	                         (static_cast<uint32_t>(byte0) << 0)}
+		                     (static_cast<uint32_t>(byte2) << 16) | //
+		                     (static_cast<uint32_t>(byte1) << 8) |  //
+		                     (static_cast<uint32_t>(byte0) << 0)}
 #endif
 	{
 	}
@@ -316,15 +334,14 @@ public:
 	}
 
 private:
-	constexpr explicit IPv4Address(uint32_t address) noexcept
-		: sin_addr{} {
+	constexpr explicit IPv4Address(uint32_t address) noexcept {
 		sin_addr.s_addr = (static_cast<uint32_t>(address << 24) & uint32_t{0xFF000000}) | //
 		                  (static_cast<uint32_t>(address << 8) & uint32_t{0x00FF0000}) |  //
 		                  (static_cast<uint32_t>(address >> 8) & uint32_t{0x0000FF00}) |  //
 		                  (static_cast<uint32_t>(address >> 24) & uint32_t{0x000000FF});
 	}
 
-	in_addr sin_addr;
+	in_addr sin_addr{};
 };
 
 inline constexpr IPv4Address IPv4Address::ANY{0, 0, 0, 0};
@@ -464,6 +481,25 @@ public:
 	[[nodiscard]] GREM_API(networking) static IPv6Address getLocalAddress();
 
 	/**
+	 * Create an IPv6 address from an array of 16 bytes in network byte order.
+	 *
+	 * \param bytes array of bytes in network byte order to construct the
+	 *        address from.
+	 *
+	 * \return an IPv6 address converted from the given array of bytes.
+	 */
+	[[nodiscard]] static constexpr IPv6Address fromBigEndianBytes(const Array<uint8_t, 16>& bytes) noexcept {
+		return IPv6Address{bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7], bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13],
+			bytes[14], bytes[15]};
+	}
+
+	/**
+	 * Construct a default zeroed IPv6 address that is equal to the ANY address
+	 * (::).
+	 */
+	constexpr IPv6Address() noexcept = default;
+
+	/**
 	 * Construct an IPv6 address from a native in6_addr structure.
 	 *
 	 * \param sin6_addr in6_addr structure to construct the IPv6 address from.
@@ -572,7 +608,7 @@ public:
 	}
 
 private:
-	in6_addr sin6_addr;
+	in6_addr sin6_addr{};
 };
 
 inline constexpr IPv6Address IPv6Address::ANY{detail::IPV6_ADDRESS_ANY};
@@ -743,6 +779,13 @@ public:
 	 * \throws std::bad_alloc on allocation failure.
 	 */
 	[[nodiscard]] GREM_API(networking) static IPv4Endpoint getLocalEndpoint();
+
+	/**
+	 * Construct a default zeroed IPv4 endpoint with an address equal to
+	 * IPv4Address::ANY (0.0.0.0) and a port number equal to 0.
+	 */
+	constexpr IPv4Endpoint() noexcept
+		: IPv4Endpoint(IPv4Address{}, PortNumber{}) {}
 
 	/**
 	 * Construct an IPv4 endpoint from an IPv4 address and port number.
@@ -1056,6 +1099,13 @@ public:
 	[[nodiscard]] GREM_API(networking) static IPv6Endpoint getLocalEndpoint();
 
 	/**
+	 * Construct a default zeroed IPv6 endpoint with an address equal to
+	 * IPv6Address::ANY (::) and a port number equal to 0.
+	 */
+	constexpr IPv6Endpoint() noexcept
+		: IPv6Endpoint(IPv6Address{}, PortNumber{}) {}
+
+	/**
 	 * Construct an IPv6 endpoint from an IPv6 address, port number and
 	 * scope/zone ID.
 	 *
@@ -1221,8 +1271,8 @@ public:
 	 * \param family address family of the endpoint to create.
 	 * \param portNumber port number of the endpoint to create.
 	 *
-	 * \return `Endpoint{XXXXAddress::ANY, portNumber}`, where `XXXXAddress` is
-	 *         the address type corresponding to the specified family.
+	 * \return `Endpoint{Address::ANY, portNumber}`, where `Address` is the
+	 *         address type corresponding to the specified family.
 	 */
 	[[nodiscard]] static Endpoint any(AddressFamily family, PortNumber portNumber = 0) noexcept {
 		switch (family) {
@@ -1239,9 +1289,8 @@ public:
 	 * \param family address family of the endpoint to create.
 	 * \param portNumber port number of the endpoint to create.
 	 *
-	 * \return `Endpoint{XXXXAddress::LOOPBACK, portNumber}`, where
-	 *         `XXXXAddress` is the address type corresponding to the specified
-	 *         family.
+	 * \return `Endpoint{Address::LOOPBACK, portNumber}`, where `Address` is the
+	 *         address type corresponding to the specified family.
 	 */
 	[[nodiscard]] static Endpoint loopback(AddressFamily family, PortNumber portNumber = 0) noexcept {
 		switch (family) {
@@ -1706,8 +1755,8 @@ public:
 	 */
 	[[nodiscard]] Optional<IPv4Endpoint> getIPv4Endpoint() const noexcept {
 		return (getAddressFamily() == AddressFamily::IPv4)
-		           ? Optional<IPv4Endpoint>{std::in_place, *std::launder(reinterpret_cast<const sockaddr_in*>(storage))}
-		           : Optional<IPv4Endpoint>{};
+				   ? Optional<IPv4Endpoint>{std::in_place, *std::launder(reinterpret_cast<const sockaddr_in*>(storage))}
+				   : Optional<IPv4Endpoint>{};
 	}
 
 	/**
@@ -1718,8 +1767,8 @@ public:
 	 */
 	[[nodiscard]] Optional<IPv6Endpoint> getIPv6Endpoint() const noexcept {
 		return (getAddressFamily() == AddressFamily::IPv6)
-		           ? Optional<IPv6Endpoint>{std::in_place, *std::launder(reinterpret_cast<const sockaddr_in6*>(storage))}
-		           : Optional<IPv6Endpoint>{};
+				   ? Optional<IPv6Endpoint>{std::in_place, *std::launder(reinterpret_cast<const sockaddr_in6*>(storage))}
+				   : Optional<IPv6Endpoint>{};
 	}
 
 	/**
