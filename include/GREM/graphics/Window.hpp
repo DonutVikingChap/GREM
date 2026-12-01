@@ -311,9 +311,41 @@ public:
 	 * \throws std::bad_alloc on allocation failure.
 	 *
 	 * \sa WindowOptions::minimized
+	 * \sa restore()
 	 * \sa isMinimized()
 	 */
 	GREM_API(graphics) void minimize();
+
+	/**
+	 * Request the window to be made as large as possible.
+	 *
+	 * \throws graphics::Error on failure.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \note If the window is not resizable, this function has no effect.
+	 *
+	 * \sa minimize()
+	 * \sa restore()
+	 * \sa setFullscreen()
+	 */
+	GREM_API(graphics) void maximize();
+
+	/**
+	 * Request the size and position of a minimized or maximized window to be
+	 * restored.
+	 *
+	 * \throws graphics::Error on failure.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \note If the window is in fullscreen mode, the effect of this function
+	 *       does not apply until the window has returned to non-fullscreen. It
+	 *       may also have no effect.
+	 *
+	 * \sa minimize()
+	 * \sa maximize()
+	 * \sa setFullscreen()
+	 */
+	GREM_API(graphics) void restore();
 
 	/**
 	 * Set whether to allow the window to be resized by the user or not.
@@ -342,6 +374,7 @@ public:
 	 *       setFullscreenDisplayMode().
 	 *
 	 * \sa WindowOptions::fullscreen
+	 * \sa maximize()
 	 * \sa isFullscreen()
 	 * \sa setFullscreenDisplayMode()
 	 */

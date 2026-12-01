@@ -173,6 +173,18 @@ void Window::minimize() { // NOLINT(readability-make-member-function-const)
 	}
 }
 
+void Window::maximize() { // NOLINT(readability-make-member-function-const)
+	if (!SDL_MaximizeWindow(static_cast<SDL_Window*>(get()))) {
+		throw graphics::Error{String{"Failed to maximize window:\n"} + SDL_GetError()};
+	}
+}
+
+void Window::restore() { // NOLINT(readability-make-member-function-const)
+	if (!SDL_RestoreWindow(static_cast<SDL_Window*>(get()))) {
+		throw graphics::Error{String{"Failed to restore window:\n"} + SDL_GetError()};
+	}
+}
+
 void Window::setResizable(bool newResizable) { // NOLINT(readability-make-member-function-const)
 	if (!SDL_SetWindowResizable(static_cast<SDL_Window*>(get()), newResizable)) {
 		throw graphics::Error{String{"Failed to set window resizable:\n"} + SDL_GetError()};
