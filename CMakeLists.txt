@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.28)
 project("GREM"
-	VERSION 3.12.0
+	VERSION 3.13.0
 	DESCRIPTION "Game/Rendering Engine Modules for C++"
 	LANGUAGES C CXX)
 
-set(GREM_ABI_VERSION 12) # Incremented when ABI-incompatible changes are made.
+set(GREM_ABI_VERSION 13) # Incremented when ABI-incompatible changes are made.
 
 include(CMakeDependentOption)
 
