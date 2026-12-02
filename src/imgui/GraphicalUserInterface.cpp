@@ -1095,8 +1095,7 @@ public:
 					const Span<const Index> drawCommandIndices = indices.subspan(drawCommand.IdxOffset, drawCommand.ElemCount);
 					mesh.setIndices(drawCommandIndices);
 
-					drawCommandBuffer.clear();
-					drawCommandBuffer.push(shaderPipelineOverrideHandle, mesh.lock());
+					drawCommandBuffer.assign(shaderPipelineOverrideHandle, mesh.lock(), 1);
 
 					const vec2 scissorMin = clamp((vec2{drawCommand.ClipRect.x, drawCommand.ClipRect.y} - scissorOffset) * scissorScale, vec2{}, vec2{framebufferSize});
 					const vec2 scissorMax = clamp((vec2{drawCommand.ClipRect.z, drawCommand.ClipRect.w} - scissorOffset) * scissorScale, vec2{}, vec2{framebufferSize});

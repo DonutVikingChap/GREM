@@ -219,7 +219,7 @@ struct Graphics {
 		, localPlayerShadowCasterInstances3D(device, renderer3D)
 		, instances2D(device, renderer2D)
 		, screenCamera(device) {
-		fullscreenDrawCommandBuffer.push(nullptr, fullscreenMesh);
+		fullscreenDrawCommandBuffer.assign(nullptr, fullscreenMesh, 1);
 	}
 
 	void reset() {

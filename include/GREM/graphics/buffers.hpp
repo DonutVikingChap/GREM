@@ -536,7 +536,7 @@ public:
 
 	/**
 	 * Upload new elements to the buffer at a specific offset, overriding any
-	 * data that previously occupied that location, and growing the buffer
+	 * data that previously occupied that location, growing the buffer
 	 * capacity if necessary.
 	 *
 	 * \param elementOffset offset at which to write the new elements.
@@ -553,7 +553,7 @@ public:
 
 	/**
 	 * Upload a new element to the buffer at a specific index, overriding any
-	 * element that previously occupied that location, and growing the buffer
+	 * element that previously occupied that location, growing the buffer
 	 * capacity if necessary.
 	 *
 	 * \param elementIndex index at which to write the new element.
@@ -793,7 +793,7 @@ public:
 
 	/**
 	 * Upload a new element to the buffer at a specific index, overriding any
-	 * element that previously occupied that location, and growing the buffer
+	 * element that previously occupied that location, growing the buffer
 	 * capacity if necessary.
 	 *
 	 * \tparam Buffer storage buffer type to upload new elements to. Must be one
@@ -836,6 +836,22 @@ public:
 	 */
 	explicit InstanceBuffer(Device& device)
 		: detail::InstanceBufferBase(device, sizeof(Instance)) {}
+
+	/**
+	 * Assign a new array of instances to the buffer, replacing any previous
+	 * contents, growing the buffer capacity if necessary.
+	 *
+	 * \param instances new array of instances to assign.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 */
+	void assign(StridedSpan<const Instance> instances) {
+		clear();
+		append(instances);
+	}
 
 	/**
 	 * Append an array of instances to the buffer, growing the buffer capacity
@@ -895,6 +911,147 @@ public:
 	 */
 	explicit DrawCommandBuffer(Device& device)
 		: detail::DrawCommandBufferBase(device) {}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipeline shader pipeline to draw the mesh with.
+	 * \param mesh mesh to draw instances of.
+	 * \param instanceOffset index of the first instance in the instance buffer
+	 *        to draw.
+	 * \param instanceCount number of instances in the instance buffer to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \warning When the draw command buffer is drawn together with a
+	 *          corresponding instance buffer, the instance range that was
+	 *          specified here must be a valid range of instances in the
+	 *          instance buffer.
+	 */
+	void assign(const ShaderPipeline<mesh_type>& shaderPipeline, const mesh_type& mesh, uint32_t instanceOffset, uint32_t instanceCount) requires(!same_as<Instance, NoInstance>) {
+		clear();
+		append(shaderPipeline, mesh, instanceOffset, instanceCount);
+	}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipeline null shader pipeline. The actual shader pipeline
+	 *        must be specified later using RenderPass::drawShaded() when the
+	 *        buffer is drawn.
+	 * \param mesh mesh to draw instances of.
+	 * \param instanceOffset index of the first instance in the instance buffer
+	 *        to draw.
+	 * \param instanceCount number of instances in the instance buffer to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \warning When the draw command buffer is drawn together with a
+	 *          corresponding instance buffer, the instance range that was
+	 *          specified here must be a valid range of instances in the
+	 *          instance buffer.
+	 */
+	void assign(std::nullptr_t shaderPipeline, const mesh_type& mesh, uint32_t instanceOffset, uint32_t instanceCount) requires(!same_as<Instance, NoInstance>) {
+		clear();
+		append(shaderPipeline, mesh, instanceOffset, instanceCount);
+	}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipelineHandle handle to the shader pipeline to draw the
+	 *        mesh with. If this is nullptr, a shader override must be specified
+	 *        later using RenderPass::drawShaded() when this buffer is drawn.
+	 * \param meshHandle handle to the mesh to draw instances of. Must not be
+	 *        nullptr.
+	 * \param instanceOffset index of the first instance in the instance buffer
+	 *        to draw.
+	 * \param instanceCount number of instances in the instance buffer to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \warning When the draw command buffer is drawn together with a
+	 *          corresponding instance buffer, the instance range that was
+	 *          specified here must be a valid range of instances in the
+	 *          instance buffer.
+	 */
+	void assign(SharedPointer<ShaderPipelineImplementation> shaderPipelineHandle, SharedPointer<MeshImplementation> meshHandle, uint32_t instanceOffset, uint32_t instanceCount)
+		requires(!same_as<Instance, NoInstance>) {
+		clear();
+		append(std::move(shaderPipelineHandle), std::move(meshHandle), instanceOffset, instanceCount);
+	}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipeline shader pipeline to draw the mesh with.
+	 * \param mesh mesh to draw instances of.
+	 * \param instanceCount number of instances to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 */
+	void assign(const ShaderPipeline<mesh_type>& shaderPipeline, const mesh_type& mesh, uint32_t instanceCount) requires(same_as<Instance, NoInstance>) {
+		clear();
+		append(shaderPipeline, mesh, instanceCount);
+	}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipeline null shader pipeline. The actual shader pipeline
+	 *        must be specified later using RenderPass::drawShaded() when the
+	 *        buffer is drawn.
+	 * \param mesh mesh to draw instances of.
+	 * \param instanceCount number of instances to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 */
+	void assign(std::nullptr_t shaderPipeline, const mesh_type& mesh, uint32_t instanceCount) requires(same_as<Instance, NoInstance>) {
+		clear();
+		append(shaderPipeline, mesh, instanceCount);
+	}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipelineHandle handle to the shader pipeline to draw the
+	 *        mesh with. If this is nullptr, a shader override must be specified
+	 *        later using RenderPass::drawShaded() when this buffer is drawn.
+	 * \param meshHandle handle to the mesh to draw instances of. Must not be
+	 *        nullptr.
+	 * \param instanceCount number of instances to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 */
+	void assign(SharedPointer<ShaderPipelineImplementation> shaderPipelineHandle, SharedPointer<MeshImplementation> meshHandle, uint32_t instanceCount)
+		requires(same_as<Instance, NoInstance>) {
+		clear();
+		append(std::move(shaderPipelineHandle), std::move(meshHandle), instanceCount);
+	}
 
 	/**
 	 * Append a sequence of draw commands to the buffer, growing the buffer
@@ -1188,6 +1345,149 @@ public:
 	 */
 	explicit UnorderedDrawCommandBuffer(Device& device)
 		: detail::UnorderedDrawCommandBufferBase(device) {}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipeline shader pipeline to draw the mesh with.
+	 * \param mesh mesh to draw instances of.
+	 * \param instanceOffset index of the first instance in the instance buffer
+	 *        to draw.
+	 * \param instanceCount number of instances in the instance buffer to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \warning When the draw command buffer is drawn together with a
+	 *          corresponding instance buffer, the instance range that was
+	 *          specified here must be a valid range of instances in the
+	 *          instance buffer.
+	 */
+	void assign(const ShaderPipeline<mesh_type>& shaderPipeline, const mesh_type& mesh, uint32_t instanceOffset, uint32_t instanceCount) requires(!same_as<Instance, NoInstance>) {
+		clear();
+		insertRange(shaderPipeline, mesh, instanceOffset, instanceCount);
+	}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipeline null shader pipeline. The actual shader pipeline
+	 *        must be specified later using RenderPass::drawShadedUnordered()
+	 *        when the buffer is drawn.
+	 * \param mesh mesh to draw instances of.
+	 * \param instanceOffset index of the first instance in the instance buffer
+	 *        to draw.
+	 * \param instanceCount number of instances in the instance buffer to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \warning When the draw command buffer is drawn together with a
+	 *          corresponding instance buffer, the instance range that was
+	 *          specified here must be a valid range of instances in the
+	 *          instance buffer.
+	 */
+	void assign(std::nullptr_t shaderPipeline, const mesh_type& mesh, uint32_t instanceOffset, uint32_t instanceCount) requires(!same_as<Instance, NoInstance>) {
+		clear();
+		insertRange(shaderPipeline, mesh, instanceOffset, instanceCount);
+	}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipelineHandle handle to the shader pipeline to draw the
+	 *        mesh with. If this is nullptr, a shader override must be specified
+	 *        later using RenderPass::drawShadedUnordered() when this buffer is
+	 *        drawn.
+	 * \param meshHandle handle to the mesh to draw instances of. Must not be
+	 *        nullptr.
+	 * \param instanceOffset index of the first instance in the instance buffer
+	 *        to draw.
+	 * \param instanceCount number of instances in the instance buffer to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \warning When the draw command buffer is drawn together with a
+	 *          corresponding instance buffer, the instance range that was
+	 *          specified here must be a valid range of instances in the
+	 *          instance buffer.
+	 */
+	void assign(SharedPointer<ShaderPipelineImplementation> shaderPipelineHandle, SharedPointer<MeshImplementation> meshHandle, uint32_t instanceOffset, uint32_t instanceCount)
+		requires(!same_as<Instance, NoInstance>) {
+		clear();
+		insertRange(std::move(shaderPipelineHandle), std::move(meshHandle), instanceOffset, instanceCount);
+	}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipeline shader pipeline to draw the mesh with.
+	 * \param mesh mesh to draw instances of.
+	 * \param instanceCount number of instances to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 */
+	void assign(const ShaderPipeline<mesh_type>& shaderPipeline, const mesh_type& mesh, uint32_t instanceCount) requires(same_as<Instance, NoInstance>) {
+		clear();
+		insertRange(shaderPipeline, mesh, instanceCount);
+	}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipeline null shader pipeline. The actual shader pipeline
+	 *        must be specified later using RenderPass::drawShadedUnordered()
+	 *        when the buffer is drawn.
+	 * \param mesh mesh to draw instances of.
+	 * \param instanceCount number of instances to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 */
+	void assign(std::nullptr_t shaderPipeline, const mesh_type& mesh, uint32_t instanceCount) requires(same_as<Instance, NoInstance>) {
+		clear();
+		insertRange(shaderPipeline, mesh, instanceCount);
+	}
+
+	/**
+	 * Assign a new sequence of draw commands to the buffer, replacing any
+	 * previous contents, growing the buffer capacity if necessary.
+	 *
+	 * \param shaderPipelineHandle handle to the shader pipeline to draw the
+	 *        mesh with. If this is nullptr, a shader override must be specified
+	 *        later using RenderPass::drawShadedUnordered() when this buffer is
+	 *        drawn.
+	 * \param meshHandle handle to the mesh to draw instances of. Must not be
+	 *        nullptr.
+	 * \param instanceCount number of instances to draw.
+	 *
+	 * \throws graphics::Error if resource creation failed.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 */
+	void assign(SharedPointer<ShaderPipelineImplementation> shaderPipelineHandle, SharedPointer<MeshImplementation> meshHandle, uint32_t instanceCount)
+		requires(same_as<Instance, NoInstance>) {
+		clear();
+		insertRange(std::move(shaderPipelineHandle), std::move(meshHandle), instanceCount);
+	}
 
 	/**
 	 * Insert a sequence of draw commands into the buffer, growing the buffer

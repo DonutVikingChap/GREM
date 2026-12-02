@@ -220,10 +220,8 @@ public:
 						});
 					}
 				}
-				tileInstanceBuffer.clear();
-				tileInstanceBuffer.append(tileInstances);
-				tileDrawCommandBuffer.clear();
-				tileDrawCommandBuffer.append(tileShaderPipeline, tileMesh, 0, tileInstanceBuffer.size());
+				tileInstanceBuffer.assign(tileInstances);
+				tileDrawCommandBuffer.assign(tileShaderPipeline, tileMesh, 0, tileInstanceBuffer.size());
 				renderPass.draw(tileDrawCommandBuffer, tileInstanceBuffer, tileShaderParameterBuffer);
 			}
 		}
@@ -243,8 +241,7 @@ public:
 			eprintln("Failed to reload shaders:\n", e.what());
 			return;
 		}
-		tilemapDrawCommandBuffer.clear();
-		tilemapDrawCommandBuffer.push(tilemapShaderPipeline, tilemapMesh);
+		tilemapDrawCommandBuffer.assign(tilemapShaderPipeline, tilemapMesh, 1);
 		eprintln("Shaders reloaded!");
 	}
 
