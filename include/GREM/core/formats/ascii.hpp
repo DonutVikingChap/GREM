@@ -54,11 +54,23 @@ namespace grem::ascii {
  * \return true if the character is an ASCII control character, false otherwise.
  */
 [[nodiscard]] constexpr bool isControlCharacter(char ch) noexcept {
+#ifdef __clang__
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wtype-limits"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wtype-limits"
+#endif
 	if constexpr (std::numeric_limits<char>::is_signed) {
 		return ch >= 0 && (ch <= 31 || ch == 127);
 	} else {
 		return ch <= 31 || ch == 127;
 	}
+#ifdef __clang__
+#pragma clang diagnostic pop
+#elif defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 }
 
 /**
