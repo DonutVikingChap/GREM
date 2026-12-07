@@ -6,6 +6,7 @@
 
 #include <GREM/aliases.hpp>
 #include <GREM/audio/Sound.hpp>
+#include <GREM/audio/SoundStage.hpp>
 #include <GREM/core/data/CStringView.hpp>
 #include <GREM/core/data/HashMap.hpp>
 #include <GREM/core/data/SharedPointer.hpp>
@@ -132,11 +133,11 @@ public:
 			[&] { return SharedPointer<gfx::Font2D>::create(filesystem, filepath, options); });
 	}
 
-	[[nodiscard]] const SharedPointer<aud::Sound>& getSound(CStringView filepath, const aud::SoundOptions& options = {}) {
+	[[nodiscard]] const SharedPointer<aud::Sound>& getSound(aud::SoundStage& soundStage, CStringView filepath, const aud::SoundOptions& options = {}) {
 		GREM_PROFILE_FUNCTION();
 
 		return getAsset<SharedPointer<aud::Sound>>(sounds, AssetKeyProxy<aud::SoundOptions>{filepath, options},
-			[&] { return SharedPointer<aud::Sound>::create(filesystem, filepath, options); });
+			[&] { return SharedPointer<aud::Sound>::create(soundStage, filesystem, filepath, options); });
 	}
 
 	[[nodiscard]] const SharedPointer<Prefab>& getPrefab(Schema& schema, CStringView filepath) {

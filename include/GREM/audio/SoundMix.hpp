@@ -58,24 +58,17 @@ struct SoundMixOptions {
 class SoundMix : public Sound {
 public:
 	/**
-	 * Construct a stereo sound mix with the default options.
-	 *
-	 * \throws audio::Error on failure to create the sound mix.
-	 * \throws std::bad_alloc on allocation failure.
-	 */
-	SoundMix()
-		: SoundMix(SoundMixOptions{}, SoundOptions{}) {}
-
-	/**
 	 * Construct a sound mix.
 	 *
+	 * \param soundStage sound stage that the sound mix belongs to. Must outlive
+	 *        the sound mix.
 	 * \param options sound mix options, see SoundMixOptions.
 	 * \param soundOptions sound options, see SoundOptions.
 	 *
 	 * \throws audio::Error on failure to create the sound mix.
 	 * \throws std::bad_alloc on allocation failure.
 	 */
-	GREM_API(audio) explicit SoundMix(const SoundMixOptions& options, const SoundOptions& soundOptions = {});
+	GREM_API(audio) SoundMix(SoundStage& soundStage, const SoundMixOptions& options = {}, const SoundOptions& soundOptions = {});
 
 	/**
 	 * \copydoc SoundStage::playSound(const Sound&, float, Panning)

@@ -8,10 +8,12 @@
 #include <GREM/aliases.hpp>
 
 struct Audio {
+	aud::DynamicPlaybackDevice playbackDevice;
 	aud::SoundStage soundStage;
 
-	explicit Audio(const aud::SoundStageOptions& soundStageOptions)
-		: soundStage(soundStageOptions) {}
+	Audio(const aud::PlaybackDeviceOptions& playbackDeviceOptions, const aud::SoundStageOptions& soundStageOptions)
+		: playbackDevice(playbackDeviceOptions)
+		, soundStage(playbackDevice, soundStageOptions) {}
 };
 
 #endif

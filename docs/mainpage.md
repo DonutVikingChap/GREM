@@ -77,7 +77,7 @@ This example game is ~700 lines long and is used to test some basic features of 
 | User input bindings configuration                                                                     | `events`      | [evt::InputManager](@ref grem::events::InputManager) |
 | Model loading                                                                                         | `resource`    | [res::Model](@ref grem::resource::Model) |
 | Sound loading                                                                                         | `audio`       | [aud::Sound](@ref grem::audio::Sound) |
-| Playing background music                                                                              | `audio`       | [aud::SoundStage](@ref grem::audio::SoundStage) |
+| Playing background music                                                                              | `audio`       | [aud::PlaybackDevice](@ref grem::audio::PlaybackDevice), [aud::SoundStage](@ref grem::audio::SoundStage) |
 | Custom shader code (see the `examples/data/test_game/shaders/` directory)                             | `graphics`    | [gfx::ShaderPipeline](@ref grem::graphics::ShaderPipeline), [gfx::FragmentShader](@ref grem::graphics::FragmentShader), [gfx::UniformBuffer](@ref grem::graphics::UniformBuffer) |
 | Offline shader compilation for Vulkan (see `examples/test_game/shader_compiler.cpp` for instructions) | `graphics`    | [gfx::FragmentShader](@ref grem::graphics::FragmentShader) |
 | Sprite rendering                                                                                      | `graphics_2d` | [gfx::Instances2D](@ref grem::graphics::Instances2D), [gfx::SpriteAtlas](@ref grem::graphics::SpriteAtlas), [gfx::SpriteID](@ref grem::graphics::SpriteID) |
@@ -167,9 +167,12 @@ Here is a list of all modules and their most important components:
     - [Application](@ref grem::application::Application) - Main application base class
     - [VirtualFilesystem](@ref grem::application::VirtualFilesystem) - Filesystem implementation supporting mounting of input directories/archives and an optional output directory
 - [grem::audio](@ref grem::audio) - Audio engine
+	- [PlaybackDevice](@ref grem::audio::PlaybackDevice) - Generic interface to an audio output device
+	- [DefaultPlaybackDevice](@ref grem::audio::DefaultPlaybackDevice) - Playback device implementation that outputs to the system's default playback device
+	- [DynamicPlaybackDevice](@ref grem::audio::DynamicPlaybackDevice) - Dynamic playback device whose implementation is chosen at runtime, defaulting to the default playback device on supported platforms
     - [Sound](@ref grem::audio::Sound) - Sound wave loading
 	- [SoundMix](@ref grem::audio::SoundMix) - Mixing bus of multiple sounds
-    - [SoundStage](@ref grem::audio::SoundStage) - System for 3D sound playback to the default audio device
+    - [SoundStage](@ref grem::audio::SoundStage) - System for 3D sound instance management
 - [grem::events](@ref grem::events) - Events system
     - [EventPump](@ref grem::events::EventPump) - On-demand polling of events and user input from the host environment
     - [InputManager](@ref grem::events::InputManager) - Mapping between physical inputs and abstract output numbers

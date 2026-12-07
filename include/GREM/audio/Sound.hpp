@@ -251,6 +251,8 @@ public:
 	 * - FLAC (.flac)
 	 * - MP3 (.mp3)
 	 *
+	 * \param soundStage sound stage that the sound belongs to. Must outlive the
+	 *        sound.
 	 * \param filesystem filesystem to load the file from.
 	 * \param filepath virtual filepath of the sound file to load.
 	 * \param options sound options, see SoundOptions.
@@ -263,7 +265,7 @@ public:
 	 * \note The file format is determined entirely from the file contents; the
 	 *       filename extension is not taken into account.
 	 */
-	GREM_API(audio) Sound(const Filesystem& filesystem, CStringView filepath, const SoundOptions& options = {});
+	GREM_API(audio) Sound(SoundStage& soundStage, const Filesystem& filesystem, CStringView filepath, const SoundOptions& options = {});
 
 	/**
 	 * Load a sound from an in-memory file.
@@ -274,6 +276,8 @@ public:
 	 * - FLAC (.flac)
 	 * - MP3 (.mp3)
 	 *
+	 * \param soundStage sound stage that the sound belongs to. Must outlive the
+	 *        sound.
 	 * \param fileContents contents of the sound file to load.
 	 * \param options sound options, see SoundOptions.
 	 *
@@ -281,11 +285,13 @@ public:
 	 * \throws std::length_error if the maximum sound file size was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 */
-	GREM_API(audio) explicit Sound(Span<const byte> fileContents, const SoundOptions& options = {});
+	GREM_API(audio) explicit Sound(SoundStage& soundStage, Span<const byte> fileContents, const SoundOptions& options = {});
 
 	/**
 	 * Construct a sound wave from a raw array of samples.
 	 *
+	 * \param soundStage sound stage that the sound belongs to. Must outlive the
+	 *        sound.
 	 * \param samples array of unsigned 8-bit samples.
 	 * \param sampleRate sample rate of the sound, in Hertz. For example:
 	 *        44100.0f, 48000.0f or 96000.0f.
@@ -297,11 +303,13 @@ public:
 	 * \throws std::length_error if the maximum sound wave size was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 */
-	GREM_API(audio) Sound(Span<const uint8_t> samples, float sampleRate, size_t channelCount = 1, const SoundOptions& options = {});
+	GREM_API(audio) Sound(SoundStage& soundStage, Span<const uint8_t> samples, float sampleRate, size_t channelCount = 1, const SoundOptions& options = {});
 
 	/**
 	 * Construct a sound wave from a raw array of samples.
 	 *
+	 * \param soundStage sound stage that the sound belongs to. Must outlive the
+	 *        sound.
 	 * \param samples array of signed 16-bit samples.
 	 * \param sampleRate sample rate of the sound, in Hertz. For example:
 	 *        44100.0f, 48000.0f or 96000.0f.
@@ -313,11 +321,13 @@ public:
 	 * \throws std::length_error if the maximum sound wave size was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 */
-	GREM_API(audio) Sound(Span<const int16_t> samples, float sampleRate, size_t channelCount = 1, const SoundOptions& options = {});
+	GREM_API(audio) Sound(SoundStage& soundStage, Span<const int16_t> samples, float sampleRate, size_t channelCount = 1, const SoundOptions& options = {});
 
 	/**
 	 * Construct a sound wave from a raw array of samples.
 	 *
+	 * \param soundStage sound stage that the sound belongs to. Must outlive the
+	 *        sound.
 	 * \param samples array of floating-point 32-bit samples.
 	 * \param sampleRate sample rate of the sound, in Hertz. For example:
 	 *        44100.0f, 48000.0f or 96000.0f.
@@ -329,7 +339,7 @@ public:
 	 * \throws std::length_error if the maximum sound wave size was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 */
-	GREM_API(audio) Sound(Span<const float32_t> samples, float sampleRate, size_t channelCount = 1, const SoundOptions& options = {});
+	GREM_API(audio) Sound(SoundStage& soundStage, Span<const float32_t> samples, float sampleRate, size_t channelCount = 1, const SoundOptions& options = {});
 
 	/**
 	 * Check if the sound has a value.
@@ -434,7 +444,7 @@ public:
 	}
 
 protected:
-	GREM_API(audio) Sound(void* handle, const SoundOptions& options);
+	GREM_API(audio) Sound(SoundStage& soundStage, void* handle, const SoundOptions& options);
 
 private:
 	struct SoundFileDeleter {

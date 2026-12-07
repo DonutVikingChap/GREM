@@ -48,6 +48,7 @@ struct GameOptions {
 	gfx::Renderer2DOptions r2D{};
 	gfx::Renderer3DOptions r3D{};
 	imgui::GraphicalUserInterfaceOptions gui{};
+	aud::PlaybackDeviceOptions aout{};
 	aud::SoundStageOptions snd{};
 	evt::InputManagerOptions in{};
 	String bgm = "sounds/music/donauwalzer.ogg";
@@ -83,12 +84,13 @@ public:
 		, testSubSprite(spriteAtlas.createSubSprite(testSprite, Region2D{.offset{200, 200}, .size{100, 100}}, gfx::SpriteOptions::FLIP_HORIZONTALLY))
 		, mainFont(filesystem, "fonts/unscii/unscii-8.ttf")
 		, inputManager(options.in)
+		, playbackDevice(options.aout)
+		, soundStage(playbackDevice, options.snd)
 		, verticalFieldOfView(2.0f * atan((3.0f / 4.0f) * tan(options.fov.in(phys::RADIANS) * 0.5f))) {
 		window.setIcon(res::Image{filesystem, "textures/icon.png"});
 
 		inputManager.loadConfiguration<Action>(filesystem, "configuration/player1.json");
 
-		initializeSoundStage(options.snd);
 		playBackgroundMusic(filesystem, options.bgm);
 
 		loadCircles();
@@ -130,9 +132,7 @@ protected:
 			ImGui::ShowDemoWindow(&showGUIDemoWindow);
 		}
 
-		if (soundStage) {
-			soundStage->update(listener);
-		}
+		soundStage.update(listener);
 
 		const float sprintInput = (inputManager.isPressed(Action::SPRINT)) ? 4.0f : 1.0f;
 
@@ -236,28 +236,18 @@ private:
 		screenViewportWithWorldScissor.scissor = worldViewport.region;
 	}
 
-	void initializeSoundStage(const aud::SoundStageOptions& options) {
-		try {
-			soundStage.emplace(options);
-		} catch (const aud::Error& e) {
-			// In case the user doesn't have a working sound card,
-			// just print a warning message instead of crashing.
-			eprintln("Warning: {}", e.what());
-		}
-	}
-
 	void playBackgroundMusic(const Filesystem& filesystem, CStringView filepath) {
-		if (soundStage) {
+		if (playbackDevice) {
 			if (filesystem.inputFileExists(filepath)) {
-				music.emplace(filesystem, filepath,
+				music.emplace(soundStage, filesystem, filepath,
 					aud::SoundOptions{
 						.attenuationModel = aud::SoundAttenuationModel::NO_ATTENUATION,
 						.volume = 0.1f,
 						.looping = true,
 					});
-				musicID = soundStage->createPausedSoundInBackground(*music);
-				soundStage->seekToSoundTime(musicID, 46700_milliseconds);
-				soundStage->resumeSound(musicID);
+				musicID = soundStage.createPausedSoundInBackground(*music);
+				soundStage.seekToSoundTime(musicID, 46700_milliseconds);
+				soundStage.resumeSound(musicID);
 			}
 		}
 	}
@@ -303,9 +293,7 @@ private:
 					if (pressed.keyCode == evt::KeyCode::F1) {
 						showGUIDemoWindow = !showGUIDemoWindow;
 					} else if (pressed.keyCode == evt::KeyCode::F2) {
-						if (soundStage) {
-							soundStage->stopSound(musicID);
-						}
+						soundStage.stopSound(musicID);
 					} else if (pressed.keyCode == evt::KeyCode::F4) {
 						setMinFrameTime((getMinFrameTime() == Duration{}) ? 1.0_seconds / 480 : Duration{});
 					} else if (pressed.keyCode == evt::KeyCode::F8) {
@@ -649,7 +637,8 @@ private:
 		"~\'<>|,.-;:_"};
 	gfx::Text2D temporaryText{};
 	evt::InputManager inputManager;
-	Optional<aud::SoundStage> soundStage{};
+	aud::DynamicPlaybackDevice playbackDevice;
+	aud::SoundStage soundStage;
 	Optional<aud::Sound> music{};
 	aud::SoundInstanceID musicID{};
 	float verticalFieldOfView;

@@ -8,6 +8,7 @@
 #include <GREM/application/Application.hpp>
 #include <GREM/application/FrameInfo.hpp>
 #include <GREM/application/TickInfo.hpp>
+#include <GREM/audio/PlaybackDevice.hpp>
 #include <GREM/audio/SoundStage.hpp>
 #include <GREM/core/Error.hpp>
 #include <GREM/core/algorithms.hpp>
@@ -93,7 +94,9 @@ struct GameSettings {
 	uint32_t rendererDepthBins = 1024;
 	uint32_t rendererBRDFResolution = 512;
 	uint32_t rendererBRDFSamples = 2048;
-	uint32_t audioOutputChannels = 2;
+	size_t audioOutputSampleRate = 44100;
+	size_t audioOutputChannels = 2;
+	size_t audioOutputBufferedSamples = 2048;
 	size_t maxSimultaneousSoundInstances = 128;
 	bool audioRoundoff = true;
 
@@ -155,14 +158,19 @@ public:
 				  .specularSplitSumBRDFIntegrationMapSampleCount = settings.rendererBRDFSamples,
 			  })
 		, gui(filesystem, eventPump, window, device, swapchain, renderer2D, imgui::GraphicalUserInterfaceOptions{})
-		, soundStage(aud::SoundStageOptions{
-			  .outputChannelCount = settings.audioOutputChannels,
-			  .maxSimultaneousSoundInstanceCount = settings.maxSimultaneousSoundInstances,
-			  .useRoundoff = settings.audioRoundoff,
-			  .enableStatistics = true,
+		, playbackDevice(aud::PlaybackDeviceOptions{
+			  .sampleRate = settings.audioOutputSampleRate,
+			  .channelCount = settings.audioOutputChannels,
+			  .bufferedSampleCount = settings.audioOutputBufferedSamples,
 		  })
+		, soundStage(playbackDevice,
+			  aud::SoundStageOptions{
+				  .maxSimultaneousSoundInstanceCount = settings.maxSimultaneousSoundInstances,
+				  .useRoundoff = settings.audioRoundoff,
+				  .enableStatistics = true,
+			  })
 		, assetCache(filesystem)
-		, audio(soundStage, assetCache)
+		, audio(playbackDevice, soundStage, assetCache)
 		, graphics(device, swapchain, renderer2D, renderer3D, assetCache, options.gfx)
 		, gameSystems(filesystem, options.systems)
 		, executor(exec::DynamicExecutorOptions{
@@ -953,6 +961,7 @@ private:
 	gfx::Renderer2D renderer2D;
 	gfx::Renderer3D renderer3D;
 	imgui::GraphicalUserInterface gui;
+	aud::DynamicPlaybackDevice playbackDevice;
 	aud::SoundStage soundStage;
 	AssetCache assetCache;
 	Audio audio;

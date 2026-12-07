@@ -5,6 +5,7 @@
 
 #include <GREM/audio/Error.hpp>
 #include <GREM/audio/Listener.hpp>
+#include <GREM/audio/PlaybackDevice.hpp>
 #include <GREM/audio/Sound.hpp>
 #include <GREM/audio/SoundStage.hpp>
 #include <GREM/core/algorithms.hpp>
@@ -21,8 +22,9 @@
 
 namespace grem::audio {
 
-SoundStage::SoundStage(const SoundStageOptions& options)
-	: engine(new SoLoud::Soloud{}) {
+SoundStage::SoundStage(PlaybackDevice& playbackDevice, const SoundStageOptions& options)
+	: playbackDevice(playbackDevice)
+	, engine(new SoLoud::Soloud{}) {
 	GREM_PROFILE_FUNCTION();
 
 	SoLoud::Soloud& soloud = *static_cast<SoLoud::Soloud*>(engine.get());
@@ -33,19 +35,39 @@ SoundStage::SoundStage(const SoundStageOptions& options)
 	if (options.enableStatistics) {
 		flags |= SoLoud::Soloud::ENABLE_VISUALIZATION;
 	}
-	const unsigned backend = SoLoud::Soloud::AUTO;
-	const unsigned sampleRate = SoLoud::Soloud::AUTO;
-	const unsigned bufferSize = SoLoud::Soloud::AUTO;
-	const unsigned channels = static_cast<unsigned>(options.outputChannelCount);
+
+	const PlaybackDeviceOptions playbackDeviceOptions = playbackDevice.getOptions();
+	if (playbackDeviceOptions.sampleRate == 0 || playbackDeviceOptions.sampleRate > Limits<unsigned>::MAX) {
+		throw audio::Error{"Failed to initialize sound stage: Invalid sample rate."};
+	}
+	if (playbackDeviceOptions.channelCount != 1 && playbackDeviceOptions.channelCount != 2 && playbackDeviceOptions.channelCount != 4 && playbackDeviceOptions.channelCount != 6 &&
+		playbackDeviceOptions.channelCount != 8) {
+		throw audio::Error{"Failed to initialize sound stage: Invalid channel count."};
+	}
+	if (playbackDeviceOptions.bufferedSampleCount < SAMPLE_GRANULARITY || playbackDeviceOptions.bufferedSampleCount > Limits<unsigned>::MAX) {
+		throw audio::Error{"Failed to initialize sound stage: Invalid buffered sample count."};
+	}
+
+	const unsigned backend = SoLoud::Soloud::NULLDRIVER;
+	const unsigned sampleRate = static_cast<unsigned>(playbackDeviceOptions.sampleRate);
+	const unsigned bufferSize = static_cast<unsigned>(playbackDeviceOptions.bufferedSampleCount);
+	const unsigned channels = static_cast<unsigned>(playbackDeviceOptions.channelCount);
 	{
-		GREM_PROFILE_BLOCK("Initialize SDL (audio subsystem) and SoLoud sound engine");
+		GREM_PROFILE_BLOCK("Initialize SoLoud audio engine");
 		if (const SoLoud::result errorCode = soloud.init(flags, backend, sampleRate, bufferSize, channels); errorCode != SoLoud::SO_NO_ERROR) {
-			throw audio::Error{"Failed to initialize sound system", errorCode};
+			throw audio::Error{"Failed to initialize audio engine", errorCode};
 		}
 	}
 	setOutputVolume(options.outputVolume);
 	setSpeedOfSound(options.speedOfSound);
 	setMaxSimultaneousSoundInstanceCount(options.maxSimultaneousSoundInstanceCount);
+	playbackDevice.play([soloud = &soloud, channelCount = playbackDeviceOptions.channelCount](Span<float> samples) -> void {
+		soloud->mix(samples.data(), static_cast<unsigned>(samples.size() / channelCount));
+	});
+}
+
+SoundStage::~SoundStage() {
+	playbackDevice.stop();
 }
 
 void SoundStage::update(const Listener& listener) {

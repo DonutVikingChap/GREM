@@ -50,8 +50,12 @@ struct ApplicationOptions {
 	};
 	gfx::Renderer2DOptions renderer2D{};
 	gfx::Renderer3DOptions renderer3D{};
+	aud::PlaybackDeviceOptions playbackDevice{
+		.sampleRate = 44100,
+		.channelCount = 2,
+		.bufferedSampleCount = 2048,
+	};
 	aud::SoundStageOptions soundStage{
-		.outputChannelCount = 2,
 		.outputVolume = 1.0f,
 		.speedOfSound = 343.3f,
 		.maxSimultaneousSoundInstanceCount = 128,
@@ -107,7 +111,8 @@ public:
 		, swapchain(device, window, options.swapchain)
 		, renderer2D(device, options.renderer2D)
 		, renderer3D(device, renderer2D, options.renderer3D)
-		, soundStage(options.soundStage)
+		, playbackDevice(options.playbackDevice)
+		, soundStage(playbackDevice, options.soundStage)
 		, inputManager(options.inputManager)
 		, verticalFieldOfView(convertDegreesToRadians(options.verticalFieldOfViewInDegrees)) {
 		inputManager.loadConfiguration<Action>(filesystem, INPUT_CONFIGURATION_FILEPATH);
@@ -190,6 +195,7 @@ private:
 	gfx::Viewport viewport{};
 	gfx::Instances2D instances2D{device, renderer2D};
 	gfx::Instances3D instances3D{device, renderer3D};
+	aud::DynamicPlaybackDevice playbackDevice;
 	aud::SoundStage soundStage;
 	aud::Listener listener{};
 	evt::InputManager inputManager;

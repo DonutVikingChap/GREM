@@ -14,7 +14,7 @@
 #include <cinttypes>        // PRIX32
 #include <imgui.h>          // Im...
 #include <imgui_internal.h> // ImGui::DockBuilder...
-#include <type_traits>      // std::in_place_type_t
+#include <type_traits>      // std::in_place_type_t, std::in_place
 #include <utility>          // std::move
 
 // Define cross-platform entry point that makes main() more consistent.
@@ -73,6 +73,9 @@ struct AssetViewerPreferences {
 	static constexpr float DEFAULT_PITCH_SENSITIVITY = 0.2f;
 	static constexpr float DEFAULT_YAW_SENSITIVITY = 0.2f;
 
+	static constexpr size_t MIN_OUTPUT_BUFFERED_SAMPLE_COUNT = 512;
+	static constexpr size_t MAX_OUTPUT_BUFFERED_SAMPLE_COUNT = 16384;
+
 	static constexpr float DEFAULT_SPEED_OF_SOUND = 343.3f;
 
 	[[nodiscard]] static AssetViewerPreferences load(const Filesystem& filesystem, CStringView filepath) {
@@ -93,6 +96,9 @@ struct AssetViewerPreferences {
 				result.farZ = result.nearZ + MIN_FAR_Z;
 			}
 			result.exposure = clamp(result.exposure, MIN_EXPOSURE, MAX_EXPOSURE);
+
+			result.outputSampleRate = clamp(result.outputSampleRate, size_t{2000}, size_t{384000});
+			result.outputBufferedSampleCount = clamp(result.outputBufferedSampleCount, MIN_OUTPUT_BUFFERED_SAMPLE_COUNT, MAX_OUTPUT_BUFFERED_SAMPLE_COUNT);
 
 			if (result.outputChannelCount >= 8) {
 				result.outputChannelCount = 8;
@@ -126,7 +132,9 @@ struct AssetViewerPreferences {
 	float exposure = DEFAULT_EXPOSURE;
 	float pitchSensitivity = DEFAULT_PITCH_SENSITIVITY;
 	float yawSensitivity = DEFAULT_YAW_SENSITIVITY;
+	size_t outputSampleRate = 44100;
 	size_t outputChannelCount = 2;
+	size_t outputBufferedSampleCount = 2048;
 	float outputVolume = 1.0f;
 	float speedOfSound = DEFAULT_SPEED_OF_SOUND;
 	bool useRoundoff = true;
@@ -460,54 +468,124 @@ protected:
 					ImGui::Spacing();
 				}
 
-				if (ImGui::CollapsingHeader("Sound Stage")) {
-					ImGui::Spacing();
+				{
 					bool edited = false;
+					if (ImGui::CollapsingHeader("Audio Playback")) {
+						ImGui::Spacing();
 
-					int channelConfigurationIndex = 0;
-					switch (preferences.outputChannelCount) {
-						case 2: channelConfigurationIndex = 1; break;
-						case 4: channelConfigurationIndex = 2; break;
-						case 6: channelConfigurationIndex = 3; break;
-						case 8: channelConfigurationIndex = 4; break;
-					}
-					if (ImGui::Combo("Channels", &channelConfigurationIndex, "Mono\0Stereo\0Quad\u00005.1\u00007.1\0")) {
-						switch (channelConfigurationIndex) {
-							case 0: preferences.outputChannelCount = 1; break;
-							case 1: preferences.outputChannelCount = 2; break;
-							case 2: preferences.outputChannelCount = 4; break;
-							case 3: preferences.outputChannelCount = 6; break;
-							case 4: preferences.outputChannelCount = 8; break;
+						int sampleRateConfigurationIndex = 0;
+						switch (preferences.outputSampleRate) {
+							case 4000: sampleRateConfigurationIndex = 1; break;
+							case 8000: sampleRateConfigurationIndex = 2; break;
+							case 16000: sampleRateConfigurationIndex = 3; break;
+							case 22050: sampleRateConfigurationIndex = 4; break;
+							case 44100: sampleRateConfigurationIndex = 5; break;
+							case 48000: sampleRateConfigurationIndex = 6; break;
+							case 88200: sampleRateConfigurationIndex = 7; break;
+							case 96000: sampleRateConfigurationIndex = 8; break;
+							case 176400: sampleRateConfigurationIndex = 9; break;
+							case 192000: sampleRateConfigurationIndex = 10; break;
+							case 352800: sampleRateConfigurationIndex = 11; break;
+							case 384000: sampleRateConfigurationIndex = 12; break;
 						}
-						edited = true;
-					}
-					float volume = preferences.outputVolume * 100.0f;
-					if (ImGui::SliderFloat("Volume", &volume, 0.0f, 100.0f, "%.0f%%")) {
-						preferences.outputVolume = volume / 100.0f;
-						if (soundStage) {
-							soundStage->setOutputVolume(preferences.outputVolume);
+						if (ImGui::Combo("Sample Rate", &sampleRateConfigurationIndex,
+								"2 kHz\000"
+								"4 kHz\000"
+								"8 kHz\000"
+								"16 kHz\000"
+								"22.05 kHz\000"
+								"44.1 kHz\000"
+								"48 kHz\000"
+								"88.2 kHz\000"
+								"96 kHz\000"
+								"176.4 kHz\000"
+								"192 kHz\000"
+								"352.8 kHz\000"
+								"384 kHz\0")) {
+							switch (sampleRateConfigurationIndex) {
+								case 0: preferences.outputSampleRate = 2000; break;
+								case 1: preferences.outputSampleRate = 4000; break;
+								case 2: preferences.outputSampleRate = 8000; break;
+								case 3: preferences.outputSampleRate = 16000; break;
+								case 4: preferences.outputSampleRate = 22050; break;
+								case 5: preferences.outputSampleRate = 44100; break;
+								case 6: preferences.outputSampleRate = 48000; break;
+								case 7: preferences.outputSampleRate = 88200; break;
+								case 8: preferences.outputSampleRate = 96000; break;
+								case 9: preferences.outputSampleRate = 176400; break;
+								case 10: preferences.outputSampleRate = 192000; break;
+								case 11: preferences.outputSampleRate = 352800; break;
+								case 12: preferences.outputSampleRate = 384000; break;
+							}
+							edited = true;
 						}
-					}
-					if (ImGui::DragFloat("Speed Of Sound", &preferences.speedOfSound, 1.0f, 0.0f, 0.0f, "%.3f m/s")) {
-						if (soundStage) {
-							soundStage->setSpeedOfSound(preferences.speedOfSound);
-						}
-					}
-					edited |= ImGui::Checkbox("Use Roundoff", &preferences.useRoundoff);
 
-					ImGui::Spacing();
-					if (ImGui::Button("Restore Defaults##Audio")) {
-						preferences.outputChannelCount = 2;
-						preferences.outputVolume = 1.0f;
-						preferences.speedOfSound = AssetViewerPreferences::DEFAULT_SPEED_OF_SOUND;
-						preferences.useRoundoff = true;
-						edited = true;
+						int channelConfigurationIndex = 0;
+						switch (preferences.outputChannelCount) {
+							case 2: channelConfigurationIndex = 1; break;
+							case 4: channelConfigurationIndex = 2; break;
+							case 6: channelConfigurationIndex = 3; break;
+							case 8: channelConfigurationIndex = 4; break;
+						}
+						if (ImGui::Combo("Channels", &channelConfigurationIndex, "Mono\0Stereo\0Quad\u00005.1\u00007.1\0")) {
+							switch (channelConfigurationIndex) {
+								case 0: preferences.outputChannelCount = 1; break;
+								case 1: preferences.outputChannelCount = 2; break;
+								case 2: preferences.outputChannelCount = 4; break;
+								case 3: preferences.outputChannelCount = 6; break;
+								case 4: preferences.outputChannelCount = 8; break;
+							}
+							edited = true;
+						}
+
+						int bufferedSampleCount = static_cast<int>(preferences.outputBufferedSampleCount);
+						if (ImGui::SliderInt("Buffered Sample Count", &bufferedSampleCount, AssetViewerPreferences::MIN_OUTPUT_BUFFERED_SAMPLE_COUNT,
+								AssetViewerPreferences::MAX_OUTPUT_BUFFERED_SAMPLE_COUNT, "%d", ImGuiSliderFlags_AlwaysClamp)) {
+							preferences.outputBufferedSampleCount = static_cast<size_t>(bufferedSampleCount);
+						}
+						edited |= ImGui::IsItemDeactivatedAfterEdit();
+
+						if (playbackDevice) {
+							ImGui::Text("Buffer Size: %d samples", static_cast<int>(playbackDevice->getOptions().bufferedSampleCount));
+						}
+
+						ImGui::Spacing();
+					}
+
+					if (ImGui::CollapsingHeader("Sound Stage")) {
+						ImGui::Spacing();
+
+						float volume = preferences.outputVolume * 100.0f;
+						if (ImGui::SliderFloat("Volume", &volume, 0.0f, 100.0f, "%.0f%%")) {
+							preferences.outputVolume = volume / 100.0f;
+							if (soundStage) {
+								soundStage->setOutputVolume(preferences.outputVolume);
+							}
+						}
+
+						if (ImGui::DragFloat("Speed Of Sound", &preferences.speedOfSound, 1.0f, 0.0f, 0.0f, "%.3f m/s")) {
+							if (soundStage) {
+								soundStage->setSpeedOfSound(preferences.speedOfSound);
+							}
+						}
+
+						edited |= ImGui::Checkbox("Use Roundoff", &preferences.useRoundoff);
+
+						ImGui::Spacing();
+						if (ImGui::Button("Restore Defaults##Audio")) {
+							preferences.outputChannelCount = 2;
+							preferences.outputVolume = 1.0f;
+							preferences.speedOfSound = AssetViewerPreferences::DEFAULT_SPEED_OF_SOUND;
+							preferences.useRoundoff = true;
+							edited = true;
+						}
+
+						ImGui::Spacing();
 					}
 
 					if (edited && soundStage) {
 						reloadSoundStage();
 					}
-					ImGui::Spacing();
 				}
 
 				ImGui::Separator();
@@ -1117,9 +1195,9 @@ private:
 		};
 
 		aud::SoundOptions soundOptions{};
-		aud::Sound sound;
+		Optional<aud::Sound> sound{};
 		float volume = 1.0f;
-		aud::SoundInstanceID soundInstanceID;
+		aud::SoundInstanceID soundInstanceID{};
 		bool looping = false;
 		SpatializationMode spatializationMode = SpatializationMode::BACKGROUND;
 		bool panAbsolute = false;
@@ -1129,18 +1207,18 @@ private:
 		vec3 velocity{};
 
 		SoundAssetView(aud::SoundStage& soundStage, const Filesystem& filesystem, CStringView filepath)
-			: sound(filesystem, filepath, soundOptions)
-			, soundInstanceID(soundStage.createPausedSoundInBackground(this->sound, volume)) {}
+			: sound(std::in_place, soundStage, filesystem, filepath, soundOptions)
+			, soundInstanceID(soundStage.createPausedSoundInBackground(*this->sound, volume)) {}
 
 		void reloadSound(aud::SoundStage& snd, const Filesystem& fs, CStringView filepath) {
 			const bool paused = snd.isSoundPaused(soundInstanceID);
 			const Optional<Duration> time = snd.getSoundTime(soundInstanceID);
 			snd.stopSound(soundInstanceID);
-			sound = aud::Sound{fs, filepath, soundOptions};
+			sound.emplace(snd, fs, filepath, soundOptions);
 			switch (spatializationMode) {
-				case SpatializationMode::BACKGROUND: soundInstanceID = snd.createPausedSoundInBackground(sound, volume); break;
-				case SpatializationMode::PANNING: soundInstanceID = snd.createPausedSound(sound, volume, panning); break;
-				case SpatializationMode::POSITIONAL_3D: soundInstanceID = snd.createPaused3DSound(sound, position, velocity, volume); break;
+				case SpatializationMode::BACKGROUND: soundInstanceID = snd.createPausedSoundInBackground(*sound, volume); break;
+				case SpatializationMode::PANNING: soundInstanceID = snd.createPausedSound(*sound, volume, panning); break;
+				case SpatializationMode::POSITIONAL_3D: soundInstanceID = snd.createPaused3DSound(*sound, position, velocity, volume); break;
 			}
 			snd.setSoundLooping(soundInstanceID, looping);
 			if (time) {
@@ -1152,13 +1230,16 @@ private:
 		}
 
 		void reloadSoundInstance(aud::SoundStage& snd, Optional<Duration> timeOverride = {}) {
+			if (!sound) {
+				return;
+			}
 			const bool paused = snd.isSoundPaused(soundInstanceID);
 			const Optional<Duration> time = snd.getSoundTime(soundInstanceID);
 			snd.stopSound(soundInstanceID);
 			switch (spatializationMode) {
-				case SpatializationMode::BACKGROUND: soundInstanceID = snd.createPausedSoundInBackground(sound, volume); break;
-				case SpatializationMode::PANNING: soundInstanceID = snd.createPausedSound(sound, volume, panning); break;
-				case SpatializationMode::POSITIONAL_3D: soundInstanceID = snd.createPaused3DSound(sound, position, velocity, volume); break;
+				case SpatializationMode::BACKGROUND: soundInstanceID = snd.createPausedSoundInBackground(*sound, volume); break;
+				case SpatializationMode::PANNING: soundInstanceID = snd.createPausedSound(*sound, volume, panning); break;
+				case SpatializationMode::POSITIONAL_3D: soundInstanceID = snd.createPaused3DSound(*sound, position, velocity, volume); break;
 			}
 			snd.setSoundLooping(soundInstanceID, looping);
 			if (time) {
@@ -1219,16 +1300,31 @@ private:
 				if (SoundAssetView* const assetView = assetTab.assetView.get_if<SoundAssetView>()) {
 					soundStage->stopSound(assetView->soundInstanceID);
 					assetView->soundInstanceID = {};
+					assetView->sound.reset();
 				}
 			}
+			soundStage.reset();
 		}
-		soundStage.emplace(aud::SoundStageOptions{
-			.outputChannelCount = preferences.outputChannelCount,
-			.outputVolume = preferences.outputVolume,
-			.speedOfSound = preferences.speedOfSound,
-			.useRoundoff = preferences.useRoundoff,
-			.enableStatistics = true,
+		playbackDevice.emplace(aud::PlaybackDeviceOptions{
+			.sampleRate = preferences.outputSampleRate,
+			.channelCount = preferences.outputChannelCount,
+			.bufferedSampleCount = preferences.outputBufferedSampleCount,
 		});
+		const aud::PlaybackDeviceOptions playbackDeviceOptions = playbackDevice->getOptions();
+		preferences.outputSampleRate = playbackDeviceOptions.sampleRate;
+		preferences.outputChannelCount = playbackDeviceOptions.channelCount;
+		soundStage.emplace(*playbackDevice,
+			aud::SoundStageOptions{
+				.outputVolume = preferences.outputVolume,
+				.speedOfSound = preferences.speedOfSound,
+				.useRoundoff = preferences.useRoundoff,
+				.enableStatistics = true,
+			});
+		for (AssetTab& assetTab : assetTabs) {
+			if (SoundAssetView* const assetView = assetTab.assetView.get_if<SoundAssetView>()) {
+				assetView->reloadSound(*soundStage, filesystem, assetTab.filepath);
+			}
+		}
 	}
 
 	void loadRecentlyOpenedFilepathList() {
@@ -2725,7 +2821,7 @@ private:
 		ImGui::SetItemTooltip((paused) ? "Play (Space)" : "Pause (Space)");
 		ImGui::SameLine();
 		const Optional<Duration> timePoint = soundStage->getSoundTime(assetView.soundInstanceID);
-		const Duration maxTimePoint = assetView.sound.getDuration();
+		const Duration maxTimePoint = (assetView.sound) ? assetView.sound->getDuration() : Duration{};
 		float soundTime = duration_cast<FloatSeconds>(timePoint.value_or(maxTimePoint)).count();
 		const float soundTimeEnd = duration_cast<FloatSeconds>(maxTimePoint).count();
 		if (ImGui::SliderFloat("##Sound Time", &soundTime, 0.0f, soundTimeEnd, "%.3f s", ImGuiSliderFlags_AlwaysClamp)) {
@@ -2746,7 +2842,7 @@ private:
 	void showAssetProperties(CStringView filepath, SoundAssetView& assetView) {
 		ImGui::SeparatorText("Sound");
 
-		ImGui::LabelText("Duration", "%.3f s", duration_cast<FloatSeconds>(assetView.sound.getDuration()).count());
+		ImGui::LabelText("Duration", "%.3f s", duration_cast<FloatSeconds>((assetView.sound) ? assetView.sound->getDuration() : Duration{}).count());
 
 		float volume = assetView.volume * 100.0f;
 		if (ImGui::SliderFloat("Volume", &volume, 0, 100, "%.0f%%")) {
@@ -2898,6 +2994,7 @@ private:
 	gfx::Renderer2D renderer2D;
 	gfx::Renderer3D renderer3D;
 	imgui::GraphicalUserInterface gui;
+	Optional<aud::DynamicPlaybackDevice> playbackDevice{};
 	Optional<aud::SoundStage> soundStage{};
 	ArrayList<float> audioOutputChannelVolumeStatistics{};
 	res::Image skyImage{};

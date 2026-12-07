@@ -879,7 +879,7 @@ void advancePlayerInputStates(exec::Entities<PlayerInput> playerEntities) {
 }
 
 struct PlayerSystem final : System {
-	void addRequiredResources(phys::ResourceRegistry3D& resources, Graphics& graphics, Audio&, const Filesystem& filesystem) override {
+	void addRequiredResources(phys::ResourceRegistry3D& resources, Graphics& graphics, Audio& audio, const Filesystem& filesystem) override {
 		PlayerSettingsJSON settingsJSON{};
 		try {
 			json::deserializeFromString(filesystem.readInputFileString(PlayerSettingsJSON::FILEPATH), settingsJSON);
@@ -892,11 +892,11 @@ struct PlayerSystem final : System {
 		});
 		ArrayList<aud::Sound> footstepSounds{};
 		for (const PlayerSettingsJSON::Step::Sound& sound : settings.step.sounds) {
-			footstepSounds.emplace_back(filesystem, sound.filepath, aud::SoundOptions{.volume = sound.volume, .rolloffFactor = 0.05f});
+			footstepSounds.emplace_back(audio.soundStage, filesystem, sound.filepath, aud::SoundOptions{.volume = sound.volume, .rolloffFactor = 0.05f});
 		}
 		resources.addResource<PlayerSounds>(PlayerSounds{
 			.footstepSounds = std::move(footstepSounds),
-			.jumpSound{filesystem, settings.jump.sound.filepath, {.volume = settings.jump.sound.volume, .rolloffFactor = 0.05f}},
+			.jumpSound{audio.soundStage, filesystem, settings.jump.sound.filepath, {.volume = settings.jump.sound.volume, .rolloffFactor = 0.05f}},
 		});
 	}
 

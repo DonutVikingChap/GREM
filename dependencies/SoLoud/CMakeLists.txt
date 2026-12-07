@@ -278,6 +278,7 @@ target_sources(SoLoud
 		"${soloud_SOURCE_DIR}/src/audiosource/wav/soloud_wav.cpp"
 		"${soloud_SOURCE_DIR}/src/audiosource/wav/soloud_wavstream.cpp"
 		"${soloud_SOURCE_DIR}/src/audiosource/wav/stb_vorbis.c"
+		"${soloud_SOURCE_DIR}/src/backend/null/soloud_null.cpp"
 		"${soloud_SOURCE_DIR}/src/core/soloud.cpp"
 		"${soloud_SOURCE_DIR}/src/core/soloud_audiosource.cpp"
 		"${soloud_SOURCE_DIR}/src/core/soloud_bus.cpp"
@@ -305,15 +306,9 @@ target_sources(SoLoud
 		"${soloud_SOURCE_DIR}/src/filter/soloud_fftfilter.cpp"
 		"${soloud_SOURCE_DIR}/src/filter/soloud_flangerfilter.cpp"
 		"${soloud_SOURCE_DIR}/src/filter/soloud_freeverbfilter.cpp"
-		"${soloud_SOURCE_DIR}/src/filter/soloud_lofifilter.cpp"
-		"${CMAKE_CURRENT_SOURCE_DIR}/soloud_backend_sdl3.cpp")
-target_compile_definitions(SoLoud PRIVATE WITH_SDL2_STATIC)
+		"${soloud_SOURCE_DIR}/src/filter/soloud_lofifilter.cpp")
+target_compile_definitions(SoLoud PRIVATE WITH_NULL)
 target_compile_options(SoLoud PRIVATE $<$<OR:$<C_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:Clang>>:-Wno-tautological-compare>)
-if(BUILD_SHARED_LIBS)
-	target_link_libraries(SoLoud PRIVATE SDL3-shared)
-else()
-	target_link_libraries(SoLoud PRIVATE SDL3-static)
-endif()
 set_target_properties(SoLoud PROPERTIES SYSTEM ON)
 
 set(GREM_AUDIO_PRIVATE_DEPENDENCIES ${GREM_AUDIO_PRIVATE_DEPENDENCIES} SoLoud PARENT_SCOPE)

@@ -85,8 +85,8 @@ private:
 
 } // namespace
 
-Sound::Sound(const Filesystem& filesystem, CStringView filepath, const SoundOptions& options)
-	: Sound((options.streamed) ? static_cast<SoLoud::AudioSource*>(new SoLoud::WavStream{}) : static_cast<SoLoud::AudioSource*>(new SoLoud::Wav{}), options) {
+Sound::Sound(SoundStage& soundStage, const Filesystem& filesystem, CStringView filepath, const SoundOptions& options)
+	: Sound(soundStage, (options.streamed) ? static_cast<SoLoud::AudioSource*>(new SoLoud::WavStream{}) : static_cast<SoLoud::AudioSource*>(new SoLoud::Wav{}), options) {
 	if (options.streamed) {
 		GREM_PROFILE_BLOCK_DYNAMIC(formatString("Load streamed sound {}", filepath));
 
@@ -107,8 +107,8 @@ Sound::Sound(const Filesystem& filesystem, CStringView filepath, const SoundOpti
 	}
 }
 
-Sound::Sound(Span<const byte> fileContents, const SoundOptions& options)
-	: Sound((options.streamed) ? static_cast<SoLoud::AudioSource*>(new SoLoud::WavStream{}) : static_cast<SoLoud::AudioSource*>(new SoLoud::Wav{}), options) {
+Sound::Sound(SoundStage& soundStage, Span<const byte> fileContents, const SoundOptions& options)
+	: Sound(soundStage, (options.streamed) ? static_cast<SoLoud::AudioSource*>(new SoLoud::WavStream{}) : static_cast<SoLoud::AudioSource*>(new SoLoud::Wav{}), options) {
 	if (fileContents.size() > size_t{Limits<unsigned>::MAX}) {
 		throw std::length_error{"Sound file size overflow."};
 	}
@@ -134,8 +134,8 @@ Sound::Sound(Span<const byte> fileContents, const SoundOptions& options)
 	}
 }
 
-Sound::Sound(Span<const uint8_t> samples, float sampleRate, size_t channelCount, const SoundOptions& options)
-	: Sound(static_cast<SoLoud::AudioSource*>(new SoLoud::Wav{}), getOptionsUnstreamed(options)) {
+Sound::Sound(SoundStage& soundStage, Span<const uint8_t> samples, float sampleRate, size_t channelCount, const SoundOptions& options)
+	: Sound(soundStage, static_cast<SoLoud::AudioSource*>(new SoLoud::Wav{}), getOptionsUnstreamed(options)) {
 	GREM_PROFILE_BLOCK("Load sound from samples");
 
 	GREM_ASSERT(samples.size() % channelCount == 0);
@@ -150,8 +150,8 @@ Sound::Sound(Span<const uint8_t> samples, float sampleRate, size_t channelCount,
 	}
 }
 
-Sound::Sound(Span<const int16_t> samples, float sampleRate, size_t channelCount, const SoundOptions& options)
-	: Sound(static_cast<SoLoud::AudioSource*>(new SoLoud::Wav{}), getOptionsUnstreamed(options)) {
+Sound::Sound(SoundStage& soundStage, Span<const int16_t> samples, float sampleRate, size_t channelCount, const SoundOptions& options)
+	: Sound(soundStage, static_cast<SoLoud::AudioSource*>(new SoLoud::Wav{}), getOptionsUnstreamed(options)) {
 	GREM_PROFILE_BLOCK("Load sound from samples");
 
 	GREM_ASSERT(samples.size() % channelCount == 0);
@@ -166,8 +166,8 @@ Sound::Sound(Span<const int16_t> samples, float sampleRate, size_t channelCount,
 	}
 }
 
-Sound::Sound(Span<const float32_t> samples, float sampleRate, size_t channelCount, const SoundOptions& options)
-	: Sound(static_cast<SoLoud::AudioSource*>(new SoLoud::Wav{}), getOptionsUnstreamed(options)) {
+Sound::Sound(SoundStage& soundStage, Span<const float32_t> samples, float sampleRate, size_t channelCount, const SoundOptions& options)
+	: Sound(soundStage, static_cast<SoLoud::AudioSource*>(new SoLoud::Wav{}), getOptionsUnstreamed(options)) {
 	GREM_PROFILE_BLOCK("Load sound from samples");
 
 	GREM_ASSERT(samples.size() % channelCount == 0);
@@ -182,9 +182,10 @@ Sound::Sound(Span<const float32_t> samples, float sampleRate, size_t channelCoun
 	}
 }
 
-Sound::Sound(void* handle, const SoundOptions& options)
+Sound::Sound(SoundStage& soundStage, void* handle, const SoundOptions& options)
 	: sourceHandle(handle)
 	, streamed(options.streamed) {
+	(void)soundStage;
 	SoLoud::AudioSource& source = *static_cast<SoLoud::AudioSource*>(sourceHandle.get());
 	source.setVolume(options.volume);
 	// Note: Setting aMustTick to true for all sounds would probably be preferable,

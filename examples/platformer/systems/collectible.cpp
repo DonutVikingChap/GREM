@@ -220,7 +220,7 @@ void poseCollectiblesBeingCollected(exec::Entities<CollectibleModelInstance, con
 }
 
 struct CollectibleSystem final : System {
-	void addRequiredResources(phys::ResourceRegistry3D& resources, Graphics& graphics, Audio&, const Filesystem& filesystem) override {
+	void addRequiredResources(phys::ResourceRegistry3D& resources, Graphics& graphics, Audio& audio, const Filesystem& filesystem) override {
 		CollectibleSettingsJSON settingsJSON{};
 		try {
 			json::deserializeFromString(filesystem.readInputFileString(CollectibleSettingsJSON::FILEPATH), settingsJSON);
@@ -245,7 +245,7 @@ struct CollectibleSystem final : System {
 		});
 		resources.addResource<CollectibleEffect>(CollectibleEffect{
 			.spriteFrames = graphics.loadSpriteAnimation(filesystem, settings.effect.sprite.filepath, settings.effect.sprite.frameCount, settings.effect.sprite.frameSize),
-			.collectSound{filesystem, settings.effect.sound.filepath, aud::SoundOptions{.volume = settings.effect.sound.volume, .rolloffFactor = 0.05f}},
+			.collectSound{audio.soundStage, filesystem, settings.effect.sound.filepath, aud::SoundOptions{.volume = settings.effect.sound.volume, .rolloffFactor = 0.05f}},
 		});
 		resources.addResource<CollectibleExpiredEntities>();
 		resources.addResource<CollectibleEffectsToSpawn>();

@@ -54,7 +54,7 @@ The modules provided by GREM are:
 ### `audio` - Audio engine
 
 - [Sound](include/GREM/audio/Sound.hpp) loading and dynamic [SoundMix](include/GREM/audio/SoundMix.hpp) mixing with support for various built-in or user-defined [filters](include/GREM/audio/filters.hpp).
-- [SoundStage](include/GREM/audio/SoundStage.hpp) for playing 3D positional audio, background sounds and music to the default playback device.
+- [SoundStage](include/GREM/audio/SoundStage.hpp) for playing 3D positional audio, background sounds and music to a [PlaybackDevice](include/GREM/audio/PlaybackDevice.hpp).
 
 ### `events` - Events system
 

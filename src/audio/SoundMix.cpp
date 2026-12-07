@@ -17,8 +17,8 @@
 
 namespace grem::audio {
 
-SoundMix::SoundMix(const SoundMixOptions& options, const SoundOptions& soundOptions)
-	: Sound(static_cast<SoLoud::AudioSource*>(new SoLoud::Bus{}), soundOptions) {
+SoundMix::SoundMix(SoundStage& soundStage, const SoundMixOptions& options, const SoundOptions& soundOptions)
+	: Sound(soundStage, static_cast<SoLoud::AudioSource*>(new SoLoud::Bus{}), soundOptions) {
 	SoLoud::Bus& bus = *static_cast<SoLoud::Bus*>(get());
 	bus.setChannels(static_cast<unsigned>(options.channelCount));
 	bus.setVolume(options.volume);

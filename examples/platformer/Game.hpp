@@ -29,6 +29,7 @@ struct GameOptions {
 	gfx::SwapchainOptions swap{};
 	gfx::Renderer2DOptions r2d{};
 	gfx::Renderer3DOptions r3d{};
+	aud::PlaybackDeviceOptions aout{};
 	aud::SoundStageOptions snd{};
 	exec::DynamicExecutorOptions exe{
 		.targetParallelism = static_cast<exec::Task::ParallelCount>(clamp(Thread::hardware_concurrency() / 2u, 2u, 16u) - 1),
@@ -57,7 +58,7 @@ public:
 		, filesystem(filesystem)
 		, window(options.wnd)
 		, graphics(filesystem, window, options.r2d, options.r3d, options.gfx)
-		, audio(options.snd)
+		, audio(options.aout, options.snd)
 		, executor(options.exe)
 		, simulation(phys::SimulationOptions3D{.stepInterval = options.app.tickInterval, .targetParallelism = executor.getMaxParallelism()},
 			  [&](phys::EntityRegistry3D&, phys::ResourceRegistry3D& resources, const phys::SimulationOptions3D&) -> phys::Schedule3D {

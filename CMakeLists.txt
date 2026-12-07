@@ -178,7 +178,7 @@ if(GREM_BUILD_LIBS)
 			add_subdirectory(dependencies/SDL)
 		endif()
 		if(GREM_ENABLE_AUDIO_MODULE)
-			add_subdirectory(dependencies/SoLoud) # Depends on SDL.
+			add_subdirectory(dependencies/SoLoud)
 		endif()
 	endif()
 
@@ -468,6 +468,7 @@ if(GREM_BUILD_LIBS)
 					"include/GREM/audio/Error.hpp"
 					"include/GREM/audio/filters.hpp"
 					"include/GREM/audio/Listener.hpp"
+					"include/GREM/audio/PlaybackDevice.hpp"
 					"include/GREM/audio/Sound.hpp"
 					"include/GREM/audio/SoundInstanceID.hpp"
 					"include/GREM/audio/SoundMix.hpp"
@@ -475,6 +476,7 @@ if(GREM_BUILD_LIBS)
 			PRIVATE
 				"src/audio/Error.cpp"
 				"src/audio/filters.cpp"
+				"src/audio/PlaybackDevice.cpp"
 				"src/audio/Sound.cpp"
 				"src/audio/SoundMix.cpp"
 				"src/audio/SoundStage.cpp")

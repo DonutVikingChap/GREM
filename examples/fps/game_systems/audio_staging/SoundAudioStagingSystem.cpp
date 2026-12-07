@@ -28,7 +28,7 @@ public:
 		if (!audio) {
 			throw Error{"SoundAudioStagingSystem requires audio."};
 		}
-		resources.addSharedResource<SoundAssets>(resources.getResource<AssetCache>(), resources.getResource<Schema>());
+		resources.addSharedResource<SoundAssets>(resources.getResource<AssetCache>(), audio->soundStage, resources.getResource<Schema>());
 		resources.addSharedResource<SoundInstances>();
 	}
 
@@ -37,8 +37,11 @@ public:
 		resources.removeResource<SoundAssets>();
 	}
 
-	void reloadAssets(ResourceRegistry& resources, Audio*, Graphics*) override {
-		resources.getResource<SoundAssets>() = SoundAssets{resources.getResource<AssetCache>(), resources.getResource<Schema>()};
+	void reloadAssets(ResourceRegistry& resources, Audio* audio, Graphics*) override {
+		if (!audio) {
+			throw Error{"SoundAudioStagingSystem requires audio."};
+		}
+		resources.getResource<SoundAssets>() = SoundAssets{resources.getResource<AssetCache>(), audio->soundStage, resources.getResource<Schema>()};
 	}
 
 	void emitEvent(Audio& audio, Graphics&, EntityRegistry&, ResourceRegistry& resources, TickIndex tickIndex, const Event& event) override {
@@ -218,11 +221,11 @@ private:
 
 		HashMap<SoundType, SoundInfo> info{};
 
-		SoundAssets(AssetCache& assetCache, const Schema& schema) {
+		SoundAssets(AssetCache& assetCache, aud::SoundStage& soundStage, const Schema& schema) {
 			info.reserve(schema.getSoundDescriptions().size());
 			for (const auto& [soundType, soundDescription] : schema.getSoundDescriptions()) {
 				info.emplace(soundType, SoundInfo{
-											.sound = assetCache.getSound(soundDescription.filepath, soundDescription.options),
+											.sound = assetCache.getSound(soundStage, soundDescription.filepath, soundDescription.options),
 											.startTimeOffset = soundDescription.startTimeOffset,
 										});
 			}

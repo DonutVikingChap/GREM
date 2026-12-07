@@ -23,7 +23,8 @@
 
 namespace grem::audio {
 
-class Sound; // Forward declaration, to avoid including Sound.hpp.
+class Sound;          // Forward declaration, to avoid including Sound.hpp.
+class PlaybackDevice; // Forward declaration, to avoid including PlaybackDevice.hpp.
 
 /**
  * Panning parameters for a listener-relative sound.
@@ -52,13 +53,6 @@ struct Panning {
  * Configuration options for a SoundStage.
  */
 struct SoundStageOptions {
-	/**
-	 * The number of output channels to produce audio for.
-	 *
-	 * Must be 1 (mono), 2 (stereo), 4 (quad), 6 (5.1) or 8 (7.1).
-	 */
-	size_t outputChannelCount = 2;
-
 	/**
 	 * Global master output volume.
 	 *
@@ -110,8 +104,8 @@ struct SoundStageOptions {
 };
 
 /**
- * Persistent system for playing sound in a simulated 3D arena to the default
- * audio device.
+ * Persistent system for playing sound in a simulated 3D arena to a
+ * PlaybackDevice.
  *
  * The sound stage uses a right-handed coordinate system for 3D calculations,
  * and any coordinates are assumed to be in meters by default. Applications that
@@ -124,18 +118,30 @@ public:
 	/**
 	 * Construct a sound stage.
 	 *
+	 * \param playbackDevice playback device to output the sound to. Must
+	 *        outlive the sound stage.
 	 * \param options initial configuration of the sound stage, see
 	 *        SoundStageOptions.
 	 *
-	 * \throws audio::Error on failure to initialize the underlying audio
-	 *         engine.
+	 * \throws audio::Error on failure to initialize the sound stage.
 	 * \throws std::bad_alloc on allocation failure.
-	 *
-	 * \warning Due to having global access to the default audio device, only a
-	 *          single SoundManager instance may exist in the program at any
-	 *          given time.
 	 */
-	GREM_API(audio) explicit SoundStage(const SoundStageOptions& options = {});
+	GREM_API(audio) explicit SoundStage(PlaybackDevice& playbackDevice, const SoundStageOptions& options = {});
+
+	/** Destructor. */
+	GREM_API(audio) ~SoundStage();
+
+	/** Copying a sound stage is not allowed. */
+	SoundStage(const SoundStage&) = delete;
+
+	/** Moving a sound stage is not allowed. */
+	SoundStage(SoundStage&&) = delete;
+
+	/** Copying a sound stage is not allowed. */
+	SoundStage& operator=(const SoundStage&) = delete;
+
+	/** Moving a sound stage is not allowed. */
+	SoundStage& operator=(SoundStage&&) = delete;
 
 	/**
 	 * Update the 3D parameters of the sound stage.
@@ -1046,6 +1052,7 @@ private:
 	[[nodiscard]] GREM_API(audio) float getSoundFilterParameterImplementation(SoundInstanceID id, size_t filterSlotIndex, size_t attributeIndex) const;
 	[[nodiscard]] GREM_API(audio) float getGlobalFilterParameterImplementation(size_t filterSlotIndex, size_t attributeIndex) const;
 
+	PlaybackDevice& playbackDevice;
 	UniqueHandle<void*, EngineDeleter> engine{};
 	UniquePointer<detail::Filter[]> globalFilters{};
 };
