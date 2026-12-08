@@ -257,6 +257,7 @@ struct Graphics {
 		screenViewport.region = screenRegion;
 		screenCamera.setProjection(gfx::OrthographicProjection2D{.offset = screenRegion.offset, .size = screenRegion.size});
 
+		maxMultisampleCount = min(maxMultisampleCount, device.getSupportedFeatures().maxSupportedMultisampleCount);
 		if (maxMultisampleCount >= 2) {
 			renderColorTexture =
 				gfx::Texture::createRenderbuffer(device, gfx::TextureFormat::R16G16B16A16_FLOAT, renderResolution, maxMultisampleCount, gfx::UndefinedClearValues{});
