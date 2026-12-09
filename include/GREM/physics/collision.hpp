@@ -401,14 +401,14 @@ struct CollisionAlgorithmOptions {
 	 *
 	 * \warning Must be non-negative.
 	 */
-	Distance biasFaceOverEdge = Scalar{0.00001} * METERS;
+	Distance biasFaceOverEdge = static_cast<Scalar>(0.00001) * METERS;
 
 	/**
 	 * Bias distance factor that determines by how much the second face is
 	 * preferred to be chosen as the reference face in a face contact in convex
 	 * polytope collisions.
 	 */
-	Length1D biasReferenceFaceBOverA = Scalar{0.00001} * METERS;
+	Length1D biasReferenceFaceBOverA = static_cast<Scalar>(0.00001) * METERS;
 
 	/**
 	 * Maximum number of iterations to run per query of the
