@@ -95,7 +95,7 @@ public:
 
 	/** Struct of shader parameters representing the view of a GUI. */
 	struct ViewParameters {
-		vec2 guiOffset; ///< Offset of the view.
+		vec2 guiOffset; ///< %Offset of the view.
 		vec2 guiScale;  ///< Scale of the view.
 	};
 

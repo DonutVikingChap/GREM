@@ -110,7 +110,7 @@ struct FlatModelInstance3D {
 	mat4 transformation{1.0f};
 
 	/**
-	 * Offset, in texture coordinates, to apply to the texture coordinates
+	 * %Offset, in texture coordinates, to apply to the texture coordinates
 	 * before sampling the texture.
 	 *
 	 * \note This offset is applied after transforming the texture
@@ -176,7 +176,7 @@ struct TriangleInstance3D {
 	vec3 pointC{0.0f, 1.0f, 0.0f}; ///< Position, in world coordinates, of the third vertex of the triangle to draw.
 
 	/**
-	 * Offset, in texture coordinates, to apply to the texture coordinates
+	 * %Offset, in texture coordinates, to apply to the texture coordinates
 	 * before sampling the texture.
 	 *
 	 * \note This offset is applied after transforming the texture coordinates
@@ -252,14 +252,14 @@ struct QuadInstance3D {
 	vec2 size{1.0f, 1.0f};
 
 	/**
-	 * Offset, in local vertex coordinates, specifying the origin relative to
+	 * %Offset, in local vertex coordinates, specifying the origin relative to
 	 * the bottom left of the quad. For example, a value of (0.5, 0.5)
 	 * corresponds to the middle of the quad.
 	 */
 	vec2 origin{0.0f, 0.0f};
 
 	/**
-	 * Offset, in texture coordinates, to apply to the texture coordinates
+	 * %Offset, in texture coordinates, to apply to the texture coordinates
 	 * before sampling the texture.
 	 *
 	 * \note This offset is applied after transforming the texture
@@ -326,7 +326,7 @@ struct SpriteInstance3D {
 	vec2 size{1.0f, 1.0f};
 
 	/**
-	 * Offset, in local vertex coordinates, specifying the origin relative to
+	 * %Offset, in local vertex coordinates, specifying the origin relative to
 	 * the bottom left of the sprite. For example, a value of (0.5, 0.5)
 	 * corresponds to the middle of the sprite.
 	 */
@@ -444,7 +444,7 @@ struct TextStringInstance3D {
 	vec2 shapeScale{1.0f, 1.0f};
 
 	/**
-	 * Offset, in normalized coordinates, specifying the origin relative to the
+	 * %Offset, in normalized coordinates, specifying the origin relative to the
 	 * baseline of the first line of text. For example, a value of (0.5, 0.5)
 	 * corresponds to the middle of the first line of text.
 	 *

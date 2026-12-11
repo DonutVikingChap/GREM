@@ -194,7 +194,7 @@ struct DecalOptions3D {
 	vec2 size{1.0f, 1.0f};
 
 	/**
-	 * Offset, in local vertex coordinates, specifying the origin relative to
+	 * %Offset, in local vertex coordinates, specifying the origin relative to
 	 * the bottom left of the decal. For example, a value of (0.5, 0.5)
 	 * corresponds to the middle of the decal.
 	 */

@@ -370,7 +370,7 @@ struct Model {
 		 */
 		ValueOffset skinDataOffset;
 
-		/** Offset of the initial morph target weights of the instance, or 0 if not morphed. */
+		/** %Offset of the initial morph target weights of the instance, or 0 if not morphed. */
 		MorphTargetWeightIndex morphTargetWeightOffset;
 
 		/** Index of the joint that the instance is attached to. */
@@ -558,8 +558,8 @@ struct Model {
 		float minTimePoint;                                  ///< Start time of keyframes.
 		float maxTimePoint;                                  ///< End time of keyframes.
 		KeyframeCount keyframeCount;                         ///< Number of keyframes.
-		ValueOffset keyframeInputTimePointOffset;            ///< Offset of the keyframe input time points.
-		ValueOffset keyframeOutputValueOffset;               ///< Offset of the keyframe output values.
+		ValueOffset keyframeInputTimePointOffset;            ///< %Offset of the keyframe input time points.
+		ValueOffset keyframeOutputValueOffset;               ///< %Offset of the keyframe output values.
 		uint32_t targetOffset;                               ///< Index into the joint array or morph target weight array.
 		MorphTargetWeightCount targetMorphTargetWeightCount; ///< Number of affected morph target weights.
 		AnimationPath targetPath;                            ///< Target type.

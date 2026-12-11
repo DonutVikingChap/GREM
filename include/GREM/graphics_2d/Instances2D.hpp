@@ -41,7 +41,7 @@ struct ModelInstance2D {
 	const Texture* texture = nullptr;
 
 	/**
-	 * Offset to apply to every vertex position of the model, in world space.
+	 * %Offset to apply to every vertex position of the model, in world space.
 	 *
 	 * \note This offset is applied after transforming the vertex positions by
 	 *       the ModelInstance2D::basis.
@@ -57,7 +57,7 @@ struct ModelInstance2D {
 	mat2 basis{1.0f};
 
 	/**
-	 * Offset, in texture coordinates, to apply to the texture coordinates
+	 * %Offset, in texture coordinates, to apply to the texture coordinates
 	 * before sampling the texture.
 	 *
 	 * \note This offset is applied after transforming the texture
@@ -117,7 +117,7 @@ struct TriangleInstance2D {
 	vec2 pointC{0.0f, 1.0f}; ///< Position, in world coordinates, of the third vertex of the triangle to draw.
 
 	/**
-	 * Offset, in texture coordinates, to apply to the texture coordinates
+	 * %Offset, in texture coordinates, to apply to the texture coordinates
 	 * before sampling the texture.
 	 *
 	 * \note This offset is applied after transforming the texture coordinates
@@ -173,7 +173,7 @@ struct QuadInstance2D {
 	const Texture* texture = nullptr;
 
 	/**
-	 * Offset to apply to every vertex position of the quad, in world space.
+	 * %Offset to apply to every vertex position of the quad, in world space.
 	 *
 	 * \note This offset is applied after transforming the vertex positions by
 	 *       the QuadInstance2D::basis.
@@ -189,7 +189,7 @@ struct QuadInstance2D {
 	mat2 basis{1.0f};
 
 	/**
-	 * Offset, in texture coordinates, to apply to the texture coordinates
+	 * %Offset, in texture coordinates, to apply to the texture coordinates
 	 * before sampling the texture.
 	 *
 	 * \note This offset is applied after transforming the texture coordinates
@@ -261,14 +261,14 @@ struct RectangleInstance2D {
 	vec2 size{1.0f, 1.0f};
 
 	/**
-	 * Offset, in local vertex coordinates, specifying the origin relative to
+	 * %Offset, in local vertex coordinates, specifying the origin relative to
 	 * the bottom left of the rectangle. For example, a value of (0.5, 0.5)
 	 * corresponds to the middle of the rectangle.
 	 */
 	vec2 origin{0.0f, 0.0f};
 
 	/**
-	 * Offset, in texture coordinates, to apply to the texture coordinates
+	 * %Offset, in texture coordinates, to apply to the texture coordinates
 	 * before sampling the texture.
 	 *
 	 * \note The texture coordinates are transformed in the following order:
@@ -349,14 +349,14 @@ struct ImageInstance2D {
 	vec2 scale{1.0f, 1.0f};
 
 	/**
-	 * Offset, in local vertex coordinates, specifying the origin relative to
+	 * %Offset, in local vertex coordinates, specifying the origin relative to
 	 * the bottom left of the image. For example, a value of (0.5, 0.5)
 	 * corresponds to the middle of the image.
 	 */
 	vec2 origin{0.0f, 0.0f};
 
 	/**
-	 * Offset, in texture coordinates, to apply to the texture coordinates
+	 * %Offset, in texture coordinates, to apply to the texture coordinates
 	 * before sampling the texture.
 	 *
 	 * \note The texture coordinates are transformed in the following order:
@@ -434,7 +434,7 @@ struct SpriteInstance2D {
 	vec2 scale{1.0f, 1.0f};
 
 	/**
-	 * Offset, in local vertex coordinates, specifying the origin relative to
+	 * %Offset, in local vertex coordinates, specifying the origin relative to
 	 * the bottom left of the sprite. For example, a value of (0.5, 0.5)
 	 * corresponds to the middle of the sprite.
 	 */
@@ -536,7 +536,7 @@ struct TextStringInstance2D {
 	vec2 shapeScale{1.0f, 1.0f};
 
 	/**
-	 * Offset, in normalized coordinates, specifying the origin relative to the
+	 * %Offset, in normalized coordinates, specifying the origin relative to the
 	 * baseline of the first line of text. For example, a value of (0.5, 0.5)
 	 * corresponds to the middle of the first line of text.
 	 *

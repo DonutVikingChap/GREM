@@ -45,9 +45,9 @@ public:
 	 * Meets the requirements of the grem::graphics::mesh_instance concept.
 	 */
 	struct Instance {
-		vec2 instancePosition;      ///< Offset to apply to the vertex positions.
+		vec2 instancePosition;      ///< %Offset to apply to the vertex positions.
 		mat2 instanceBasis;         ///< Basis transformation to apply to the vertex positions.
-		vec2 instanceTextureOffset; ///< Offset to apply to the texture coordinates before sampling the texture.
+		vec2 instanceTextureOffset; ///< %Offset to apply to the texture coordinates before sampling the texture.
 		mat2 instanceTextureBasis;  ///< Basis transformation to apply to the texture coordinates before sampling the texture.
 		vec4 instanceTintColor;     ///< Multiplicative tint color to use when rendering.
 		vec3 instanceEmissiveColor; ///< Additive emissive color to use when rendering.

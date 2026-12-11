@@ -43,7 +43,7 @@ struct ReflectionProbeOptions3D {
 	vec3 size;
 
 	/**
-	 * Offset of the center of the local region of the reflection probe box
+	 * %Offset of the center of the local region of the reflection probe box
 	 * where the reflection will be visible.
 	 */
 	vec3 localAffectedRegionOffset{};
@@ -73,7 +73,7 @@ struct ReflectionProbeOptions3D {
 	vec3 blendWidthsOnPositiveSides{};
 
 	/**
-	 * Offset of the reflection probe's capture position from the center of the
+	 * %Offset of the reflection probe's capture position from the center of the
 	 * box in world space.
 	 */
 	vec3 captureOffset{};
@@ -137,7 +137,7 @@ public:
 		/** Size of the reflection probe box along each local axis. */
 		vec3 reflectionProbeSize;
 
-		/** Offset of the center of the local region of the reflection probe box where the reflection will be visible. */
+		/** %Offset of the center of the local region of the reflection probe box where the reflection will be visible. */
 		vec3 reflectionProbeLocalAffectedRegionOffset;
 
 		/** Size of the local region of the reflection probe box where the reflection will be visible. */
@@ -149,7 +149,7 @@ public:
 		/** Size of the reflection probe box's blend padding along each local axis on the local positive sides of the affected region. */
 		vec3 reflectionProbeBlendWidthsOnPositiveSides;
 
-		/** Offset of the reflection probe's capture position from the center of the box in world space. */
+		/** %Offset of the reflection probe's capture position from the center of the box in world space. */
 		vec3 reflectionProbeCaptureOffset;
 	};
 

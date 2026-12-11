@@ -333,7 +333,7 @@ struct TextureSubresource {
  */
 struct TextureRegion2D {
 	TextureAspects aspects = TextureAspects::ALL; ///< Set of texture aspects.
-	Offset3D offset{.x = 0, .y = 0, .z = 0};      ///< Offset from the bottom left of the first layer in the texture, in texels.
+	Offset3D offset{.x = 0, .y = 0, .z = 0};      ///< %Offset from the bottom left of the first layer in the texture, in texels.
 	Extent2D size;                                ///< Size of the region, in texels.
 	uint32_t mipLevel = 0;                        ///< Mip level index in the texture.
 
@@ -352,7 +352,7 @@ struct TextureRegion2D {
  */
 struct TextureRegion3D {
 	TextureAspects aspects = TextureAspects::ALL; ///< Set of texture aspects.
-	Offset3D offset{.x = 0, .y = 0, .z = 0};      ///< Offset from the bottom left of the first layer in the texture, in texels.
+	Offset3D offset{.x = 0, .y = 0, .z = 0};      ///< %Offset from the bottom left of the first layer in the texture, in texels.
 	Extent3D size;                                ///< Size of the region, in texels/layers.
 	uint32_t mipLevel = 0;                        ///< Mip level index in the texture.
 

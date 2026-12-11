@@ -78,7 +78,7 @@ public:
 	 */
 	struct GlyphMetrics {
 		vec2 size;     ///< Size of this glyph's rectangle when rendered, in pixels.
-		vec2 bearing;  ///< Offset from the baseline to apply to the glyph's rectangle position when rendering this glyph.
+		vec2 bearing;  ///< %Offset from the baseline to apply to the glyph's rectangle position when rendering this glyph.
 		float advance; ///< Horizontal offset to apply in order to advance to the next glyph position, excluding any kerning.
 	};
 

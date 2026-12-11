@@ -537,8 +537,8 @@ public:
 		EntityID objectID;
 
 		/**
-		 * Offset from the object's center of mass in shape-local space at which
-		 * the collision occured.
+		 * %Offset from the object's center of mass in shape-local space at
+		 * which the collision occured.
 		 */
 		Length<N> localOffset;
 

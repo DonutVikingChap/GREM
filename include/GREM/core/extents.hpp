@@ -776,7 +776,7 @@ constexpr Extent2D& operator/=(Extent2D& a, uint32_t b) noexcept {
  */
 template <size_t N>
 struct Region {
-	Offset<N> offset{}; ///< Offset of the region.
+	Offset<N> offset{}; ///< %Offset of the region.
 	Extent<N> size;     ///< Size of the region.
 
 	/**
