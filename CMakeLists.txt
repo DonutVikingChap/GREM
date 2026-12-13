@@ -93,6 +93,14 @@ mark_as_advanced(GREM_GRAPHICS_VULKAN_USE_UNOPTIMIZED_DEBUGGABLE_BUILTIN_SHADERS
 
 ################################################################################
 
+if(GREM_USE_SSE_INTRINSICS)
+	include(CheckIncludeFile)
+	check_include_file(immintrin.h GREM_PRIVATE_HAS_SSE_INTRINSICS)
+	if(NOT GREM_PRIVATE_HAS_SSE_INTRINSICS)
+		set(GREM_USE_SSE_INTRINSICS OFF)
+	endif()
+endif()
+
 if(NOT GREM_GRAPHICS_BACKEND MATCHES "^(OpenGL|Vulkan)$")
 	message(FATAL_ERROR "Invalid GREM_GRAPHICS_BACKEND value (expected \"OpenGL\" or \"Vulkan\").")
 endif()
