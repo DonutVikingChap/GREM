@@ -235,7 +235,8 @@ void validateTextureShape(TextureType type, Extent3D size, uint32_t mipLevelCoun
 	const GLenum target = TextureImplementation::getTextureTarget(type);
 
 	const uint32_t maxMipLevelCount = resource::Image::getMaxMipLevelCount(Extent2D{size.width, size.height});
-	const bool generateMipmap = options.generateMipmap && pixels && Texture::isFramebufferCompatibleFormat(internalFormat) && maxMipLevelCount >= 2;
+	const bool textureFilterable = !Texture::isFloatFormat(internalFormat) || device.getSupportedFeatures().supportsFloatTextureLinearFiltering;
+	const bool generateMipmap = textureFilterable && options.generateMipmap && pixels && Texture::isFramebufferCompatibleFormat(internalFormat) && maxMipLevelCount >= 2;
 	if (generateMipmap) {
 		mipLevelCount = maxMipLevelCount;
 	}
@@ -358,7 +359,7 @@ void validateTextureShape(TextureType type, Extent3D size, uint32_t mipLevelCoun
 	}
 
 	SharedPointer<TextureImplementation> newTexture = TextureImplementation::create(device, std::move(textureObject), type, internalFormat, size, mipLevelCount, 1, samplerOptions);
-	newTexture->setupSampler();
+	newTexture->setupSampler(textureFilterable);
 	return newTexture;
 }
 
@@ -646,7 +647,8 @@ void Texture::pasteImage(Extent3D imageSize, const void* pixels, Offset3D destin
 			break;
 	}
 
-	if (implementation->mipLevelCount > 1) {
+	const bool textureFilterable = !Texture::isFloatFormat(implementation->internalFormat) || implementation->device.getSupportedFeatures().supportsFloatTextureLinearFiltering;
+	if (textureFilterable && implementation->mipLevelCount > 1) {
 		glGenerateMipmap(target);
 	}
 }
@@ -777,7 +779,8 @@ void Texture::pasteTexture(const Texture& texture, Offset3D destinationOffset, R
 			break;
 	}
 
-	if (implementation->mipLevelCount > 1) {
+	const bool textureFilterable = !Texture::isFloatFormat(implementation->internalFormat) || implementation->device.getSupportedFeatures().supportsFloatTextureLinearFiltering;
+	if (textureFilterable && implementation->mipLevelCount > 1) {
 		const detail::TextureBindingPreserver textureBindingPreserver{target};
 		glBindTexture(target, static_cast<GLuint>(implementation->object.as<detail::TextureObject>().get()));
 		glGenerateMipmap(target);
@@ -920,6 +923,18 @@ void Texture::generateMipmap() {
 		throw graphics::Error{"Cannot generate mipmap for a non-framebuffer-compatible texture."};
 	}
 
+	const uint32_t maxMipLevelCount = resource::Image::getMaxMipLevelCount(Extent2D{implementation->size.width, implementation->size.height});
+	const bool textureFilterable = !Texture::isFloatFormat(implementation->internalFormat) || implementation->device.getSupportedFeatures().supportsFloatTextureLinearFiltering;
+	if (!textureFilterable) {
+		if (implementation->mipLevelCount < maxMipLevelCount) {
+			Texture oldTexture = std::move(*this);
+			implementation = createImageTextureImplementation(implementation->device, implementation->type, implementation->internalFormat, implementation->size, maxMipLevelCount,
+				nullptr, TextureImageUploadOptions{}, implementation->samplerOptions);
+			pasteTexture(oldTexture);
+		}
+		return;
+	}
+
 	DeviceImplementation::ensureExclusiveUncompressedTextureAccess(*this, false);
 
 	GREM_ASSERT(implementation->object.is<detail::TextureObject>());
@@ -929,7 +944,7 @@ void Texture::generateMipmap() {
 	const detail::TextureBindingPreserver textureBindingPreserver{target};
 	glBindTexture(target, static_cast<GLuint>(implementation->object.as<detail::TextureObject>().get()));
 	glGenerateMipmap(target);
-	implementation->mipLevelCount = resource::Image::getMaxMipLevelCount(Extent2D{implementation->size.width, implementation->size.height});
+	implementation->mipLevelCount = maxMipLevelCount;
 }
 
 Texture Texture::copy() const {

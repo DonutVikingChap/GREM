@@ -502,15 +502,20 @@ struct TextureImplementation : detail::ReusableCopyOnWriteResourceBase<TextureIm
 	TextureImplementation(TextureImplementation&&) = delete;
 	TextureImplementation& operator=(TextureImplementation&&) = delete;
 
-	void setupSampler() const {
+	void setupSampler(bool textureFilterable) const {
 		if (!samplerOptions) {
 			return;
 		}
 		const GLenum target = getTextureTarget(type);
 		glTexParameteri(target, GL_TEXTURE_WRAP_S, getWrappingMode(samplerOptions->horizontalWrappingMode));
 		glTexParameteri(target, GL_TEXTURE_WRAP_T, getWrappingMode(samplerOptions->verticalWrappingMode));
-		glTexParameteri(target, GL_TEXTURE_MIN_FILTER, getMipmapFilter(samplerOptions->minificationFilter, samplerOptions->mipmapMode));
-		glTexParameteri(target, GL_TEXTURE_MAG_FILTER, static_cast<GLint>(getFilter(samplerOptions->magnificationFilter)));
+		if (textureFilterable) {
+			glTexParameteri(target, GL_TEXTURE_MIN_FILTER, getMipmapFilter(samplerOptions->minificationFilter, samplerOptions->mipmapMode));
+			glTexParameteri(target, GL_TEXTURE_MAG_FILTER, static_cast<GLint>(getFilter(samplerOptions->magnificationFilter)));
+		} else {
+			glTexParameteri(target, GL_TEXTURE_MIN_FILTER, (samplerOptions->mipmapMode == TextureMipmapMode::NONE) ? GL_NEAREST : GL_NEAREST_MIPMAP_NEAREST);
+			glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		}
 		if (Texture::getFormatAspects(internalFormat).contains(TextureAspect::DEPTH) && samplerOptions->depthComparisonMode) {
 			GLint op{};
 			switch (*samplerOptions->depthComparisonMode) {
@@ -642,11 +647,12 @@ struct TextureImplementation : detail::ReusableCopyOnWriteResourceBase<TextureIm
 		}
 
 		const TextureFormat newInternalFormat = Texture::getUncompressedFormat(other.internalFormat);
+		const bool textureFilterable = !Texture::isFloatFormat(newInternalFormat) || device.getSupportedFeatures().supportsFloatTextureLinearFiltering;
 		if (type == other.type && internalFormat == newInternalFormat && size == other.size && mipLevelCount == other.mipLevelCount &&
 			maxMultisampleCount == other.maxMultisampleCount) {
 			if (samplerOptions != newSamplerOptions) {
 				samplerOptions = newSamplerOptions;
-				setupSampler();
+				setupSampler(textureFilterable);
 			}
 			return;
 		}
@@ -711,7 +717,7 @@ struct TextureImplementation : detail::ReusableCopyOnWriteResourceBase<TextureIm
 				}
 
 				object = std::move(textureObject);
-				setupSampler();
+				setupSampler(textureFilterable);
 				break;
 			}
 			GREM_CASE(const detail::RenderbufferObject& otherRenderbufferObject) {

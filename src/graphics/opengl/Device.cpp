@@ -75,21 +75,41 @@ DeviceImplementation::DeviceImplementation(Window& window, const DeviceOptions& 
 	GLint extensionCount = 0;
 	glGetIntegerv(GL_NUM_EXTENSIONS, &extensionCount);
 
-	bool foundSRGBExtension = false;
-	bool foundS3TCExtension = false;
+#ifdef __EMSCRIPTEN__
 	for (GLint extensionIndex = 0; extensionIndex < extensionCount; ++extensionIndex) {
 		const CStringView extension = reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS, static_cast<GLuint>(extensionIndex)));
-		if (extension == "GL_EXT_texture_filter_anisotropic" || extension == "EXT_texture_filter_anisotropic") {
+		if (extension == "EXT_texture_filter_anisotropic") {
 			constexpr GLenum MAX_TEXTURE_MAX_ANISOTROPY_EXT = 0x84FF;
 			GLfloat maxMaxAnisotropy{};
 			glGetFloatv(MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxMaxAnisotropy);
 			supportedFeatures.maxSupportedSamplerAnisotropy = static_cast<float>(max(maxMaxAnisotropy, GLfloat{1.0f}));
+		} else if (extension == "OES_texture_float_linear") {
+			supportedFeatures.supportsFloatTextureLinearFiltering = true;
+		} else if (extension == "WEBGL_compressed_texture_s3tc") {
+			supportedFeatures.supportsTextureCompressionS3TC = true;
+			supportedFeatures.supportsTextureCompressionS3TC_SRGB = true;
+		} else if (extension == "WEBGL_compressed_texture_s3tc_srgb") {
+			supportedFeatures.supportsTextureCompressionS3TC_SRGB = true;
+		}
+	}
+#else
+	bool foundSRGBExtension = false;
+	bool foundS3TCExtension = false;
+	for (GLint extensionIndex = 0; extensionIndex < extensionCount; ++extensionIndex) {
+		const CStringView extension = reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS, static_cast<GLuint>(extensionIndex)));
+		if (extension == "GL_EXT_texture_filter_anisotropic") {
+			constexpr GLenum MAX_TEXTURE_MAX_ANISOTROPY_EXT = 0x84FF;
+			GLfloat maxMaxAnisotropy{};
+			glGetFloatv(MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxMaxAnisotropy);
+			supportedFeatures.maxSupportedSamplerAnisotropy = static_cast<float>(max(maxMaxAnisotropy, GLfloat{1.0f}));
+		} else if (extension == "GL_OES_texture_float_linear") {
+			supportedFeatures.supportsFloatTextureLinearFiltering = true;
 		} else if (extension == "GL_EXT_texture_sRGB") {
 			foundSRGBExtension = true;
-		} else if (extension == "GL_EXT_texture_compression_s3tc" || extension == "WEBGL_compressed_texture_s3tc") {
+		} else if (extension == "GL_EXT_texture_compression_s3tc") {
 			supportedFeatures.supportsTextureCompressionS3TC = true;
 			foundS3TCExtension = true;
-		} else if (extension == "GL_EXT_texture_compression_s3tc_srgb" || extension == "WEBGL_compressed_texture_s3tc_srgb") {
+		} else if (extension == "GL_EXT_texture_compression_s3tc_srgb") {
 			supportedFeatures.supportsTextureCompressionS3TC_SRGB = true;
 		} else {
 #if !defined(NDEBUG) && !defined(GREM_PRIVATE_GRAPHICS_OPENGL_USE_ES_PROFILE)
@@ -110,6 +130,7 @@ DeviceImplementation::DeviceImplementation(Window& window, const DeviceOptions& 
 	if (foundSRGBExtension && foundS3TCExtension) {
 		supportedFeatures.supportsTextureCompressionS3TC_SRGB = true;
 	}
+#endif
 
 #ifndef GREM_PRIVATE_GRAPHICS_OPENGL_USE_ES_PROFILE
 	glEnable(GL_MULTISAMPLE);

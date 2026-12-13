@@ -43,6 +43,9 @@ struct FeatureSupport {
 	/** Maximum supported level of anisotropic filtering of sampled textures. */
 	float maxSupportedSamplerAnisotropy = 1.0f;
 
+	/** Whether linear filtering of floating-point textures is supported or not. */
+	bool supportsFloatTextureLinearFiltering = false;
+
 	/** Whether ASTC LDR texture compression is supported or not. */
 	bool supportsTextureCompressionASTC_LDR = false;
 

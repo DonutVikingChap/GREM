@@ -1486,6 +1486,62 @@ public:
 	}
 
 	/**
+	 * Check if a specific internal texture format contains components with a
+	 * floating-point value representation.
+	 *
+	 * \param internalFormat internal texture format to check.
+	 *
+	 * \return true if the internal texture format is floating-point, false
+	 *         otherwise.
+	 */
+	[[nodiscard]] static constexpr bool isFloatFormat(TextureFormat internalFormat) noexcept {
+		switch (internalFormat) {
+			case TextureFormat::UNKNOWN: [[fallthrough]];
+			case TextureFormat::R8_UNORM: [[fallthrough]];
+			case TextureFormat::R8G8_UNORM: [[fallthrough]];
+			case TextureFormat::R8G8B8A8_UNORM: [[fallthrough]];
+			case TextureFormat::R8G8B8A8_SRGB: [[fallthrough]];
+			case TextureFormat::B8G8R8A8_UNORM: [[fallthrough]];
+			case TextureFormat::B8G8R8A8_SRGB: [[fallthrough]];
+			case TextureFormat::D16_UNORM: [[fallthrough]];
+			case TextureFormat::D24_UNORM_S8_UINT: [[fallthrough]];
+			case TextureFormat::R5G6B5_UNORM_PACK16: [[fallthrough]];
+			case TextureFormat::A1R5G5B5_UNORM_PACK16: [[fallthrough]];
+			case TextureFormat::A2B10G10R10_UNORM_PACK32: [[fallthrough]];
+			case TextureFormat::ASTC_4x4_RGBA_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::ASTC_4x4_RGBA_SRGB_BLOCK: [[fallthrough]];
+			case TextureFormat::BC1_RGB_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::BC1_RGB_SRGB_BLOCK: [[fallthrough]];
+			case TextureFormat::BC3_RGBA_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::BC3_RGBA_SRGB_BLOCK: [[fallthrough]];
+			case TextureFormat::BC4_R_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::BC5_RG_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::BC7_RGBA_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::BC7_RGBA_SRGB_BLOCK: [[fallthrough]];
+			case TextureFormat::ETC2_R8G8B8_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::ETC2_R8G8B8_SRGB_BLOCK: [[fallthrough]];
+			case TextureFormat::ETC2_R8G8B8A8_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::ETC2_R8G8B8A8_SRGB_BLOCK: [[fallthrough]];
+			case TextureFormat::EAC_R11_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::EAC_R11G11_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::PVRTC1_4BPP_RGBA_UNORM_BLOCK: [[fallthrough]];
+			case TextureFormat::PVRTC1_4BPP_RGBA_SRGB_BLOCK: return false;
+			case TextureFormat::BC6H_RGB_UFLOAT_BLOCK: [[fallthrough]];
+			case TextureFormat::BC6H_RGB_FLOAT_BLOCK: [[fallthrough]];
+			case TextureFormat::R16_FLOAT: [[fallthrough]];
+			case TextureFormat::R32_FLOAT: [[fallthrough]];
+			case TextureFormat::R16G16_FLOAT: [[fallthrough]];
+			case TextureFormat::R32G32_FLOAT: [[fallthrough]];
+			case TextureFormat::R16G16B16A16_FLOAT: [[fallthrough]];
+			case TextureFormat::R32G32B32A32_FLOAT: [[fallthrough]];
+			case TextureFormat::D32_FLOAT: [[fallthrough]];
+			case TextureFormat::D32_FLOAT_S8_UINT: [[fallthrough]];
+			case TextureFormat::B10G11R11_UFLOAT_PACK32: return true;
+		}
+		unreachable();
+	}
+
+	/**
 	 * Create a new texture object and allocate GPU memory for storing image
 	 * data.
 	 *
@@ -1689,8 +1745,8 @@ public:
 	}
 
 	/**
-	 * Copy all or part of an array of layers of 2D image data into the texture
-	 * at a specific position.
+	 * Copy a region of image data into the first mip level of the texture at a
+	 * specific position.
 	 *
 	 * \param imageSize full size of the input image, in pixels.
 	 * \param pixels non-owning read-only pointer to the pixel data of the input
@@ -1709,6 +1765,10 @@ public:
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 *
+	 * \note If this texture has multiple mip levels, the mip chain of the
+	 *       non-zero mip levels will automatically be regenerated based on the
+	 *       new full image in the first mip level.
+	 *
 	 * \warning This function must only be called on 2D or 2D array textures.
 	 * \warning The pixel data pointed to by the pixels parameter must have the
 	 *          exact shape described by the imageSize parameter, and the same
@@ -1720,8 +1780,8 @@ public:
 	GREM_API(graphics) void pasteImage(Extent3D imageSize, const void* pixels, Offset3D destinationOffset, Region3D sourceRegion);
 
 	/**
-	 * Copy all of an array of layers of 2D image data into the texture at a
-	 * specific position.
+	 * Copy image data into the first mip level of the texture at a specific
+	 * position.
 	 *
 	 * \param imageSize full size of the input image to copy, in pixels.
 	 * \param pixels non-owning read-only pointer to the pixel data of the input
@@ -1731,14 +1791,16 @@ public:
 	 *        of the first layer of the destination texture to start pasting at,
 	 *        where the bottom left corner of the first layer of the pasted
 	 *        image region will begin.
-	 * \param sourceOffset offset, in texels, from the top left corner of the
-	 *        first layer of the source image to start copying from.
 	 *
 	 * \throws graphics::Error if resource creation failed or on failure to
 	 *         paste the given image data.
 	 * \throws std::length_error if an internal size limit was exceeded.
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \note If this texture has multiple mip levels, the mip chain of the
+	 *       non-zero mip levels will automatically be regenerated based on the
+	 *       new full image in the first mip level.
 	 *
 	 * \warning This function must only be called on 2D or 2D array textures.
 	 * \warning The pixel data pointed to by the pixels parameter must have the
@@ -1748,8 +1810,8 @@ public:
 	 *          image region to fit at the given position.
 	 * \warning The internal texture format must be framebuffer-compatible.
 	 */
-	void pasteImage(Extent3D imageSize, const void* pixels, Offset3D destinationOffset = {.x = 0, .y = 0, .z = 0}, Offset3D sourceOffset = {.x = 0, .y = 0, .z = 0}) {
-		pasteImage(imageSize, pixels, destinationOffset, Region3D{.offset = sourceOffset, .size = imageSize});
+	void pasteImage(Extent3D imageSize, const void* pixels, Offset3D destinationOffset = {.x = 0, .y = 0, .z = 0}) {
+		pasteImage(imageSize, pixels, destinationOffset, Region3D{.size = imageSize});
 	}
 
 	/**
@@ -1771,6 +1833,10 @@ public:
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 *
+	 * \note If this texture has multiple mip levels, the mip chain of the
+	 *       non-zero mip levels will automatically be regenerated based on the
+	 *       new full image in the first mip level.
+	 *
 	 * \warning This function must only be called on 2D or 2D array textures.
 	 * \warning Enough space must be allocated in the texture for the copied
 	 *          image region to fit at the given position.
@@ -1789,8 +1855,6 @@ public:
 	 *        of the first layer of the destination texture to start pasting at,
 	 *        where the bottom left corner of the first layer of the pasted
 	 *        image region will begin.
-	 * \param sourceOffset offset, in texels, from the bottom left corner of the
-	 *        first layer of the source texture to start copying from.
 	 *
 	 * \throws graphics::Error if resource creation failed or on failure to
 	 *         paste the given image data.
@@ -1798,14 +1862,18 @@ public:
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 *
+	 * \note If this texture has multiple mip levels, the mip chain of the
+	 *       non-zero mip levels will automatically be regenerated based on the
+	 *       new full image in the first mip level.
+	 *
 	 * \warning This function must only be called on 2D or 2D array textures.
 	 * \warning Enough space must be allocated in the texture for the copied
 	 *          image region to fit at the given position.
 	 * \warning Both textures must have the same internal texture format.
 	 * \warning The internal texture format must be framebuffer-compatible.
 	 */
-	void pasteTexture(const Texture& texture, Offset3D destinationOffset = {.x = 0, .y = 0, .z = 0}, Offset3D sourceOffset = {.x = 0, .y = 0, .z = 0}) {
-		pasteTexture(texture, destinationOffset, Region3D{.offset = sourceOffset, .size = texture.getSize3D()});
+	void pasteTexture(const Texture& texture, Offset3D destinationOffset = {.x = 0, .y = 0, .z = 0}) {
+		pasteTexture(texture, destinationOffset, Region3D{.size = texture.getSize3D()});
 	}
 
 	/**
@@ -1853,6 +1921,12 @@ public:
 	 * \note Mipmaps are automatically regenerated without having to call this
 	 *       function if the texture was modified using one of its member
 	 *       functions, but not if the texture was rendered to.
+	 * \note If FeatureSupport::supportsFloatTextureLinearFiltering is false,
+	 *       and the texture has a floating-point internal format, this function
+	 *       will allocate the space for a mipmap if missing, but will not
+	 *       generate the contents.
+	 *
+	 * \warning The internal texture format must be framebuffer-compatible.
 	 */
 	GREM_API(graphics) void generateMipmap();
 
