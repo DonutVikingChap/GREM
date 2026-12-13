@@ -428,7 +428,9 @@ The required build dependencies of GREM are:
 | [wayland-protocols](https://gitlab.freedesktop.org/wayland/wayland-protocols)                                                                                                                                                                                                                 | MIT           | Wayland protocol definitions                                               |
 | [frog-protocols](https://github.com/misyltoad/frog-protocols)                                                                                                                                                                                                                                 | MIT           | HDR color management under Wayland                                         |
 
-Note: SDL also contains other libraries that are not used in the configuration used by GREM by default.
+Note: SDL uses various system libraries, such as audio, input and video drivers (e.g. X11), depending on the target platform and the end user's system configuration, whose headers are required at build time. SDL also contains other libraries that are not used in the configuration used by GREM by default.
+
+For more fine-grained control over SDL's dependencies, you can set SDL CMake options such as `SDL_X11_XCURSOR` when configuring, provided they aren't overridden by GREM in `dependencies/SDL/CMakeLists.txt`. See SDL's `CMakeLists.txt` for a list of available options.
 
 </details>
 
@@ -493,13 +495,18 @@ The SDL library (used by the `audio`, `events` and `graphics` modules, transitiv
 
 The [OpenGL](https://www.khronos.org/opengl/)-based `graphics` backend requires a driver that implements **[OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)** specification (or **[OpenGL ES 3.0](https://registry.khronos.org/OpenGL/specs/es/3.0/es_spec_3.0.pdf)** if using `GREM_GRAPHICS_OPENGL_USE_ES_PROFILE=ON`). When building for web, the user's browser must support **[WebGL 2.0](https://registry.khronos.org/webgl/specs/latest/2.0/)**.
 
+When using the OpenGL ES profile, GREM requires the following extensions for feature parity with the other backends:
+
+- `GL_EXT_color_buffer_float` (or `EXT_color_buffer_float` on WebGL)
+
 For certain functionality, GREM may also use the following OpenGL extensions if available:
 
-- `GL_EXT_texture_filter_anisotropic` (or `EXT_texture_filter_anisotropic`)
+- `GL_EXT_texture_filter_anisotropic` (or `EXT_texture_filter_anisotropic` on WebGL)
+- `GL_OES_texture_float_linear` (or `OES_texture_float_linear` on WebGL)
 - `GL_EXT_texture_sRGB`
-- `GL_EXT_texture_compression_s3tc` (or `WEBGL_compressed_texture_s3tc`)
-- `GL_EXT_texture_compression_s3tc_srgb` (or `WEBGL_compressed_texture_s3tc_srgb`)
-- `GL_KHR_debug` (debug builds only)
+- `GL_EXT_texture_compression_s3tc` (or `WEBGL_compressed_texture_s3tc` on WebGL)
+- `GL_EXT_texture_compression_s3tc_srgb` (or `WEBGL_compressed_texture_s3tc_srgb` on WebGL)
+- `GL_KHR_debug` (non-ES profile debug builds only)
 
 The GL functions are bound at runtime using the function loader provided by SDL.
 
