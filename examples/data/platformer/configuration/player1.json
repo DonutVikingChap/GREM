@@ -12,7 +12,7 @@
         "key_arrow_down": "look_down",
         "key_arrow_left": "look_left",
         "key_arrow_right": "look_right",
-        "key_left_shift": ["sprint", "clutch_smooth"],
+        "key_left_shift": ["sprint", "clutch_smooth", "gear_shift_with_aim"],
         "key_left_control": "ground_pound",
         "mouse_motion_up": "aim_up",
         "mouse_motion_down": "aim_down",

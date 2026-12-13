@@ -998,7 +998,7 @@ struct VehicleSystem final : System {
 			if (const Span<const evt::Input> boundInputs = input.getBoundInputs(PlayerAction::GEAR_SHIFT_WITH_AIM); !boundInputs.empty()) {
 				const float inputValue = input.getCurrentState(PlayerAction::GEAR_SHIFT_WITH_AIM).value;
 				graphics.put2DText(Offset2D{position.x, position.y - static_cast<int32_t>(0.5f * BASE_HEIGHT + TEXT_SPACING)}, mix(Color::GRAY, Color::WHITE, inputValue),
-					formatString("[{}]", evt::getInputString(boundInputs.front())), 1.0f, gfx::TextAlign::CENTER_HORIZONTALLY_FIRST_LINE_TOP);
+					formatString("[Hold {} and aim]", evt::getInputString(boundInputs.front())), 1.0f, gfx::TextAlign::CENTER_HORIZONTALLY_FIRST_LINE_TOP);
 			}
 		};
 
@@ -1097,7 +1097,7 @@ struct VehicleSystem final : System {
 
 					if (const Span<const evt::Input> ignitionInputs = input.getBoundInputs(PlayerAction::IGNITION); !ignitionInputs.empty() && !engine->running) {
 						graphics.put2DText(screenCenter, (engine->starting) ? Color::WHITE : Color::GRAY,
-							formatString("[{}] Start Engine", evt::getInputString(ignitionInputs.front())), 2.0f, gfx::TextAlign::CENTER);
+							formatString("[Hold {}] Start Engine", evt::getInputString(ignitionInputs.front())), 2.0f, gfx::TextAlign::CENTER);
 					}
 
 					if ((*type)->transmission.automatic) {
