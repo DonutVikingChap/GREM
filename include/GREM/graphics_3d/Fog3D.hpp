@@ -54,7 +54,7 @@ struct Fog3DOptions {
 	/**
 	 * Angle from #skyFadeDirection, in radians, at which fog starts to appear
 	 * in the skybox.
-	 * 
+	 *
 	 * \note If this is greater than or equal to #skyFadeMaxAngle, sky fog is
 	 *       disabled.
 	 */
@@ -92,7 +92,7 @@ public:
 		 * cosines of the angles from #fogSkyFadeDirection at which fog starts
 		 * to appear in the skybox (Z), and where it reaches its maximum density
 		 * (W).
-		 * 
+		 *
 		 * \note If the max angle cosine is greater than or equal to the min
 		 *       angle cosine, sky fog is disabled.
 		 */

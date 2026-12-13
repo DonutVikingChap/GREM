@@ -1029,7 +1029,7 @@ public:
 
 	/**
 	 * Append a full synchronization barrier to the task list.
-	 * 
+	 *
 	 * This causes all subsequent tasks added to the task list to
 	 * unconditionally synchronize with all tasks that were added before the
 	 * barrier, preventing them from running in parallel with those tasks.

@@ -44,7 +44,7 @@ struct Sky3DOptions {
 	 * Desired width, in texels, of the generated radiance cubemap, or 0 to
 	 * choose an appropriate resolution automatically based on the size of the
 	 * source image or texture.
-	 * 
+	 *
 	 * Must be 0 or a power of 2.
 	 */
 	uint32_t radianceMapResolution = 0;
@@ -52,7 +52,7 @@ struct Sky3DOptions {
 	/**
 	 * Desired width, in texels, of the generated irradiance cubemap, or 0 to
 	 * disable diffuse irradiance from the sky.
-	 * 
+	 *
 	 * Must be 0 or a power of 2.
 	 */
 	uint32_t irradianceMapResolution = 16;
@@ -60,7 +60,7 @@ struct Sky3DOptions {
 	/**
 	 * Desired width, in texels, of the generated reflection cubemap, or 0 to
 	 * disable specular reflections from the sky.
-	 * 
+	 *
 	 * Must be 0 or a power of 2.
 	 */
 	uint32_t reflectionMapResolution = 256;

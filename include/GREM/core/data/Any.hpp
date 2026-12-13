@@ -267,7 +267,7 @@ public:
 	 *
 	 * \warning Failure to meet the requirements described above results in
 	 *          undefined behavior.
-	 * 
+	 *
 	 * \sa getUnsafeLargeObjectBasePointer()
 	 */
 	[[nodiscard]] Base* getUnsafeSmallObjectBasePointer() {
@@ -292,7 +292,7 @@ public:
 	 *
 	 * \warning Failure to meet the requirements described above results in
 	 *          undefined behavior.
-	 * 
+	 *
 	 * \sa getUnsafeLargeObjectBasePointer()
 	 */
 	[[nodiscard]] const Base* getUnsafeSmallObjectBasePointer() const {
@@ -314,7 +314,7 @@ public:
 	 *
 	 * \warning Failure to meet the requirements described above results in
 	 *          undefined behavior.
-	 * 
+	 *
 	 * \sa getUnsafeSmallObjectBasePointer()
 	 */
 	[[nodiscard]] Base* getUnsafeLargeObjectBasePointer() {
@@ -331,7 +331,7 @@ public:
 	 *
 	 * \warning Failure to meet the requirements described above results in
 	 *          undefined behavior.
-	 * 
+	 *
 	 * \sa getUnsafeSmallObjectBasePointer()
 	 */
 	[[nodiscard]] const Base* getUnsafeLargeObjectBasePointer() const {

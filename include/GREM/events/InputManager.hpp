@@ -856,7 +856,7 @@ public:
 	 * \throws std::length_error if an internal size limit was exceeded.
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
-	 * 
+	 *
 	 * \note This function requires output events to be enabled in order to
 	 *       produce any events, see InputManagerOptions::emitOutputEvents.
 	 *

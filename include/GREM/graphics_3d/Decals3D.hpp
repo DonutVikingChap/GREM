@@ -386,7 +386,7 @@ public:
 
 	/**
 	 * Update the origin of a decal.
-	 * 
+	 *
 	 * \param id handle to the decal.
 	 * \param newOrigin new offset, in texture coordinates, specifying the
 	 *        origin relative to the bottom left of the decal. For example, a

@@ -76,7 +76,7 @@ enum class MountPriority : uint8_t {
  * // Mount the current working directory for reading.
  * // This may be replaced and/or extended with a specific archive in the working directory, such as "data" or "assets.zip".
  * filesystem.mountInputArchive(".");
- * 
+ *
  * // Mount any ".zip" archives found under "custom/" in the main archive(s).
  * // This step is optional, but makes the application easy to mod with custom files thanks to the higher mount priority.
  * // If using this, make sure that at least one of the main archives that were mounted above is a regular uncompressed directory,
