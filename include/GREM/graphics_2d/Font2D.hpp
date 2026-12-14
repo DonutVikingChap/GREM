@@ -180,10 +180,167 @@ public:
 	 *       exceptions.
 	 *
 	 * \sa findRenderedGlyphInfo()
+	 * \sa renderCustomGlyph()
 	 * \sa getGlyphMetrics()
 	 * \sa getAtlasTexture()
 	 */
 	GREM_API(graphics_2d) Pair<RenderedGlyphInfo, bool> renderGlyph(Device& device, uint32_t characterSize, char32_t codePoint);
+
+	/**
+	 * Render the glyph for a specific character at a specific size as a custom
+	 * image, and store it in the texture atlas, if it has not already been
+	 * rendered.
+	 *
+	 * \param device device to use for rendering the glyph. Must outlive the
+	 *        font.
+	 * \param characterSize character size to render the glyph at.
+	 * \param codePoint Unicode code point of the glyph to render.
+	 * \param imageSize size of the custom image to render the glyph as.
+	 * \param pixels non-owning read-only pointer to the pixel data of the
+	 *        custom image to render the glyph as. Must point to a valid region
+	 *        of `imageSize.width * imageSize.height` monochrome pixels in
+	 *        R8_UINT format, tightly packed in row-major order, starting at the
+	 *        top left.
+	 * \param sourceRegion region, in pixels, relative to the top left corner of
+	 *        the given image, to render the glyph as.
+	 *
+	 * \return a pair of:
+	 *         - information about the rendered glyph, and
+	 *         - a bool that is true if the glyph was actually rendered, or
+	 *           false if the glyph had already been rendered previously.
+	 *
+	 * \throws graphics::Error on failure to render the glyph.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \note If the specified glyph has already been rendered previously, no
+	 *       modification is made, and the already rendered glyph is returned.
+	 *       In this case, the function is guaranteed to not throw any
+	 *       exceptions.
+	 *
+	 * \sa findRenderedGlyphInfo()
+	 * \sa renderGlyph()
+	 * \sa getGlyphMetrics()
+	 * \sa getAtlasTexture()
+	 */
+	GREM_API(graphics_2d)
+	Pair<RenderedGlyphInfo, bool> renderCustomGlyph(Device& device, uint32_t characterSize, char32_t codePoint, Extent2D imageSize, const void* pixels, Region2D sourceRegion);
+
+	/**
+	 * Render the glyph for a specific character at a specific size as a custom
+	 * image, and store it in the texture atlas, if it has not already been
+	 * rendered.
+	 *
+	 * \param device device to use for rendering the glyph. Must outlive the
+	 *        font.
+	 * \param characterSize character size to render the glyph at.
+	 * \param codePoint Unicode code point of the glyph to render.
+	 * \param imageSize size of the custom image to render the glyph as.
+	 * \param pixels non-owning read-only pointer to the pixel data of the
+	 *        custom image to render the glyph as. Must point to a valid region
+	 *        of `imageSize.width * imageSize.height` monochrome pixels in
+	 *        R8_UINT format, tightly packed in row-major order, starting at the
+	 *        top left.
+	 *
+	 * \return a pair of:
+	 *         - information about the rendered glyph, and
+	 *         - a bool that is true if the glyph was actually rendered, or
+	 *           false if the glyph had already been rendered previously.
+	 *
+	 * \throws graphics::Error on failure to render the glyph.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \note If the specified glyph has already been rendered previously, no
+	 *       modification is made, and the already rendered glyph is returned.
+	 *       In this case, the function is guaranteed to not throw any
+	 *       exceptions.
+	 *
+	 * \sa findRenderedGlyphInfo()
+	 * \sa renderGlyph()
+	 * \sa getGlyphMetrics()
+	 * \sa getAtlasTexture()
+	 */
+	Pair<RenderedGlyphInfo, bool> renderCustomGlyph(Device& device, uint32_t characterSize, char32_t codePoint, Extent2D imageSize, const void* pixels) {
+		return renderCustomGlyph(device, characterSize, codePoint, imageSize, pixels, Region2D{.size = imageSize});
+	}
+
+	/**
+	 * Render the glyph for a specific character at a specific size as a custom
+	 * texture, and store it in the texture atlas, if it has not already been
+	 * rendered.
+	 *
+	 * \param device device to use for rendering the glyph. Must outlive the
+	 *        font.
+	 * \param characterSize character size to render the glyph at.
+	 * \param codePoint Unicode code point of the glyph to render.
+	 * \param texture custom texture to render the glyph as. Must be a 2D or 2D
+	 *        array texture in TextureFormat::R8_UNORM format. Only the first
+	 *        layer and mip level of the texture is used.
+	 * \param sourceRegion region, in texels, relative to the top left corner of
+	 *        the given texture, to render the glyph as.
+	 *
+	 * \return a pair of:
+	 *         - information about the rendered glyph, and
+	 *         - a bool that is true if the glyph was actually rendered, or
+	 *           false if the glyph had already been rendered previously.
+	 *
+	 * \throws graphics::Error on failure to render the glyph.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \note If the specified glyph has already been rendered previously, no
+	 *       modification is made, and the already rendered glyph is returned.
+	 *       In this case, the function is guaranteed to not throw any
+	 *       exceptions.
+	 *
+	 * \sa findRenderedGlyphInfo()
+	 * \sa renderGlyph()
+	 * \sa getGlyphMetrics()
+	 * \sa getAtlasTexture()
+	 */
+	GREM_API(graphics_2d)
+	Pair<RenderedGlyphInfo, bool> renderCustomGlyph(Device& device, uint32_t characterSize, char32_t codePoint, const Texture& texture, Region2D sourceRegion);
+
+	/**
+	 * Render the glyph for a specific character at a specific size as a custom
+	 * texture, and store it in the texture atlas, if it has not already been
+	 * rendered.
+	 *
+	 * \param device device to use for rendering the glyph. Must outlive the
+	 *        font.
+	 * \param characterSize character size to render the glyph at.
+	 * \param codePoint Unicode code point of the glyph to render.
+	 * \param texture custom texture to render the glyph as. Must be a 2D or 2D
+	 *        array texture in TextureFormat::R8_UNORM format. Only the first
+	 *        layer and mip level of the texture is used.
+	 *
+	 * \return a pair of:
+	 *         - information about the rendered glyph, and
+	 *         - a bool that is true if the glyph was actually rendered, or
+	 *           false if the glyph had already been rendered previously.
+	 *
+	 * \throws graphics::Error on failure to render the glyph.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \note If the specified glyph has already been rendered previously, no
+	 *       modification is made, and the already rendered glyph is returned.
+	 *       In this case, the function is guaranteed to not throw any
+	 *       exceptions.
+	 *
+	 * \sa findRenderedGlyphInfo()
+	 * \sa renderGlyph()
+	 * \sa getGlyphMetrics()
+	 * \sa getAtlasTexture()
+	 */
+	Pair<RenderedGlyphInfo, bool> renderCustomGlyph(Device& device, uint32_t characterSize, char32_t codePoint, const Texture& texture) {
+		return renderCustomGlyph(device, characterSize, codePoint, texture, Region2D{.size = texture.getSize2D()});
+	}
 
 	/**
 	 * Update the configuration options of this font and recreate the texture
@@ -209,6 +366,12 @@ public:
 	 *
 	 * \return the glyph metrics of the given code point at the given character
 	 *         size, see GlyphMetrics.
+	 *
+	 * \note The metrics returned by this function refer to the glyphs that are
+	 *       rendered normally from this font, not the sizes of custom images
+	 *       provided to renderCustomGlyph(). To get this size, use
+	 *       findRenderedGlyphInfo() instead, which provides it in
+	 *       RenderedGlyphInfo::sizeInAtlas.
 	 *
 	 * \sa findRenderedGlyphInfo()
 	 * \sa renderGlyph()

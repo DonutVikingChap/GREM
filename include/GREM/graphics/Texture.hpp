@@ -1756,7 +1756,7 @@ public:
 	 *        of the first layer of the destination texture to start pasting at,
 	 *        where the bottom left corner of the first layer of the pasted
 	 *        image region will begin.
-	 * \param sourceRegion region, in texels, relative to the top left corner of
+	 * \param sourceRegion region, in pixels, relative to the top left corner of
 	 *        the first layer of the source image, to copy.
 	 *
 	 * \throws graphics::Error if resource creation failed or on failure to

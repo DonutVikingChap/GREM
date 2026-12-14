@@ -117,6 +117,91 @@ Pair<Font2D::RenderedGlyphInfo, bool> Font2D::renderGlyph(Device& device, uint32
 	}
 }
 
+Pair<Font2D::RenderedGlyphInfo, bool> Font2D::renderCustomGlyph(Device& device, uint32_t characterSize, char32_t codePoint, Extent2D imageSize, const void* pixels,
+	Region2D sourceRegion) {
+	const RenderedGlyphKey renderedGlyphKey{.characterSize = characterSize, .codePoint = codePoint};
+	const auto [it, inserted] = renderedGlyphs.emplace(renderedGlyphKey, RenderedGlyphInfo{});
+	if (!inserted) {
+		return {it->second, false};
+	}
+
+	GREM_PROFILE_FUNCTION();
+	try {
+		const auto [offset, resized] = atlasPacker.insertRectangle(sourceRegion.size);
+		if (!atlasTexture || resized) {
+			const Texture oldAtlasTexture = std::move(atlasTexture);
+			atlasTexture = Texture::create(device, TextureType::TEXTURE_2D, TextureFormat::R8_UNORM, Extent2D{atlasPacker.getResolution()}, 1, ClearValues{},
+				TextureSamplerOptions{
+					.minificationFilter = (options.useLinearFiltering) ? TextureFilter::LINEAR : TextureFilter::NEAREST,
+					.magnificationFilter = (options.useLinearFiltering) ? TextureFilter::LINEAR : TextureFilter::NEAREST,
+					.mipmapMode = TextureMipmapMode::NONE,
+					.horizontalWrappingMode = TextureWrappingMode::CLAMP_TO_EDGE,
+					.verticalWrappingMode = TextureWrappingMode::CLAMP_TO_EDGE,
+					.maxAnisotropy = 1.0f,
+				});
+			if (oldAtlasTexture) {
+				atlasTexture.pasteTexture(oldAtlasTexture);
+			}
+		}
+
+		if (sourceRegion.size.width > 0 && sourceRegion.size.height > 0) {
+			atlasTexture.pasteImage(imageSize, pixels, offset, sourceRegion);
+		}
+
+		const RenderedGlyphInfo renderedGlyphInfo{
+			.positionInAtlas{static_cast<float>(offset.x), static_cast<float>(offset.y)},
+			.sizeInAtlas = sourceRegion.size,
+		};
+		it->second = renderedGlyphInfo;
+		return {renderedGlyphInfo, true};
+	} catch (...) {
+		renderedGlyphs.erase(it);
+		throw;
+	}
+}
+
+Pair<Font2D::RenderedGlyphInfo, bool> Font2D::renderCustomGlyph(Device& device, uint32_t characterSize, char32_t codePoint, const Texture& texture, Region2D sourceRegion) {
+	const RenderedGlyphKey renderedGlyphKey{.characterSize = characterSize, .codePoint = codePoint};
+	const auto [it, inserted] = renderedGlyphs.emplace(renderedGlyphKey, RenderedGlyphInfo{});
+	if (!inserted) {
+		return {it->second, false};
+	}
+
+	GREM_PROFILE_FUNCTION();
+	try {
+		const auto [offset, resized] = atlasPacker.insertRectangle(sourceRegion.size);
+		if (!atlasTexture || resized) {
+			const Texture oldAtlasTexture = std::move(atlasTexture);
+			atlasTexture = Texture::create(device, TextureType::TEXTURE_2D, TextureFormat::R8_UNORM, Extent2D{atlasPacker.getResolution()}, 1, ClearValues{},
+				TextureSamplerOptions{
+					.minificationFilter = (options.useLinearFiltering) ? TextureFilter::LINEAR : TextureFilter::NEAREST,
+					.magnificationFilter = (options.useLinearFiltering) ? TextureFilter::LINEAR : TextureFilter::NEAREST,
+					.mipmapMode = TextureMipmapMode::NONE,
+					.horizontalWrappingMode = TextureWrappingMode::CLAMP_TO_EDGE,
+					.verticalWrappingMode = TextureWrappingMode::CLAMP_TO_EDGE,
+					.maxAnisotropy = 1.0f,
+				});
+			if (oldAtlasTexture) {
+				atlasTexture.pasteTexture(oldAtlasTexture);
+			}
+		}
+
+		if (sourceRegion.size.width > 0 && sourceRegion.size.height > 0) {
+			atlasTexture.pasteTexture(texture, offset, sourceRegion);
+		}
+
+		const RenderedGlyphInfo renderedGlyphInfo{
+			.positionInAtlas{static_cast<float>(offset.x), static_cast<float>(offset.y)},
+			.sizeInAtlas = sourceRegion.size,
+		};
+		it->second = renderedGlyphInfo;
+		return {renderedGlyphInfo, true};
+	} catch (...) {
+		renderedGlyphs.erase(it);
+		throw;
+	}
+}
+
 void Font2D::setOptions(Device& device, const Font2DOptions& newOptions) {
 	(void)device;
 	if (newOptions.useLinearFiltering != options.useLinearFiltering) {
