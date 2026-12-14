@@ -90,13 +90,13 @@ public:
 	void pasteImage(Extent3D imageSize, const void* pixels, Offset3D destinationOffset, Region3D sourceRegion) = delete;
 
 	/** Directly modifying a swapchain is not allowed. */
-	void pasteImage(Extent3D imageSize, const void* pixels, Offset3D destinationOffset = {.x = 0, .y = 0, .z = 0}, Offset3D sourceOffset = {.x = 0, .y = 0, .z = 0}) = delete;
+	void pasteImage(Extent3D imageSize, const void* pixels, Offset3D destinationOffset = {.x = 0, .y = 0, .z = 0}) = delete;
 
 	/** Directly modifying a swapchain is not allowed. */
 	void pasteTexture(const Texture& texture, Offset3D destinationOffset, Region3D sourceRegion) = delete;
 
 	/** Directly modifying a swapchain is not allowed. */
-	void pasteTexture(const Texture& texture, Offset3D destinationOffset = {.x = 0, .y = 0, .z = 0}, Offset3D sourceOffset = {.x = 0, .y = 0, .z = 0}) = delete;
+	void pasteTexture(const Texture& texture, Offset3D destinationOffset = {.x = 0, .y = 0, .z = 0}) = delete;
 
 	/** Directly modifying a swapchain is not allowed. */
 	void fill(const ClearValues& values = {}) = delete;
