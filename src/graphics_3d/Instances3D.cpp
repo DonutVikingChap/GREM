@@ -332,10 +332,22 @@ void Instances3D::putShadedTextInstance(const Model2D::ShaderPipeline& shaderPip
 }
 
 void Instances3D::putTextStringInstance(Font2D& font, UTF8StringView string, const TextStringInstance3D& instance) {
-	putShadedTextStringInstance(renderer3D->getPlain3DTransformedTextShaderPipeline(), font, string, instance);
+	static_assert(sizeof(char) == sizeof(char8_t));
+	static_assert(alignof(char) == alignof(char8_t));
+	putTextStringInstance(font, StringView{reinterpret_cast<const char*>(string.data()), string.size()}, instance);
 }
 
 void Instances3D::putShadedTextStringInstance(const Model2D::ShaderPipeline& shaderPipeline, Font2D& font, UTF8StringView string, const TextStringInstance3D& instance) {
+	static_assert(sizeof(char) == sizeof(char8_t));
+	static_assert(alignof(char) == alignof(char8_t));
+	putShadedTextStringInstance(shaderPipeline, font, StringView{reinterpret_cast<const char*>(string.data()), string.size()}, instance);
+}
+
+void Instances3D::putTextStringInstance(Font2D& font, StringView string, const TextStringInstance3D& instance) {
+	putShadedTextStringInstance(renderer3D->getPlain3DTransformedTextShaderPipeline(), font, string, instance);
+}
+
+void Instances3D::putShadedTextStringInstance(const Model2D::ShaderPipeline& shaderPipeline, Font2D& font, StringView string, const TextStringInstance3D& instance) {
 	renderer3D->temporaryText.assign(font, instance.characterSize, string, instance.shapeOrigin, instance.shapeScale);
 	putShadedTextInstance(shaderPipeline, renderer3D->temporaryText,
 		TextInstance3D{
@@ -347,18 +359,6 @@ void Instances3D::putShadedTextStringInstance(const Model2D::ShaderPipeline& sha
 			.color = instance.color,
 			.distanceOrderingBias = instance.distanceOrderingBias,
 		});
-}
-
-void Instances3D::putTextStringInstance(Font2D& font, StringView string, const TextStringInstance3D& instance) {
-	static_assert(sizeof(char) == sizeof(char8_t));
-	static_assert(alignof(char) == alignof(char8_t));
-	putTextStringInstance(font, UTF8StringView{std::launder(reinterpret_cast<const char8_t*>(string.data())), string.size()}, instance);
-}
-
-void Instances3D::putShadedTextStringInstance(const Model2D::ShaderPipeline& shaderPipeline, Font2D& font, StringView string, const TextStringInstance3D& instance) {
-	static_assert(sizeof(char) == sizeof(char8_t));
-	static_assert(alignof(char) == alignof(char8_t));
-	putShadedTextStringInstance(shaderPipeline, font, UTF8StringView{std::launder(reinterpret_cast<const char8_t*>(string.data())), string.size()}, instance);
 }
 
 resource::Model::Transformation& Instances3D::getTemporaryModelTransformation() {

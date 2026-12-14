@@ -29,7 +29,6 @@
 #include <GREM/physics/Shape.hpp>
 #include <GREM/resource/Model.hpp>
 
-#include <new>       // std::launder
 #include <stdexcept> // std::length_error
 #else
 #include <GREM/core/fundamentals.hpp>
@@ -175,7 +174,7 @@ public:
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 */
-	void drawUIText(vec2 position, uint32_t characterSize, Color color, UTF8StringView string) {
+	void drawUIText(vec2 position, uint32_t characterSize, Color color, StringView string) {
 		if (string.size() > Limits<uint32_t>::MAX || stringData.size() > Limits<uint32_t>::MAX - string.size()) {
 			throw std::length_error{"Maximum internal string buffer size exceeded."};
 		}
@@ -198,8 +197,8 @@ public:
 	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
 	 * \throws std::bad_alloc on allocation failure.
 	 */
-	void drawUIText(vec2 position, uint32_t characterSize, Color color, StringView string) {
-		drawUIText(position, characterSize, color, UTF8StringView{std::launder(reinterpret_cast<const char8_t*>(string.data())), string.size()});
+	void drawUIText(vec2 position, uint32_t characterSize, Color color, UTF8StringView string) {
+		drawUIText(position, characterSize, color, StringView{reinterpret_cast<const char*>(string.data()), string.size()});
 	}
 
 	/**
@@ -333,7 +332,7 @@ public:
 		for (const UIDrawCommand& uiDrawCommand : uiDrawCommands) {
 			GREM_MATCH(uiDrawCommand) {
 				GREM_CASE(const DrawUITextCommand& command) {
-					instances.putTextStringInstance(font, UTF8StringView{stringData}.substr(command.stringDataOffset, command.stringDataSize),
+					instances.putTextStringInstance(font, StringView{stringData}.substr(command.stringDataOffset, command.stringDataSize),
 						graphics::TextStringInstance2D{.characterSize = command.characterSize, .position = command.position, .color = command.color});
 					break;
 				}
@@ -389,7 +388,7 @@ private:
 
 	ArrayList<WorldDrawCommand> worldDrawCommands{};
 	ArrayList<UIDrawCommand> uiDrawCommands{};
-	UTF8String stringData{};
+	String stringData{};
 }
 #endif
 ;

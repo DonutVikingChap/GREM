@@ -9,11 +9,12 @@
 #include <GREM/core/concepts.hpp>
 #include <GREM/core/data/InplaceBuffer.hpp>
 #include <GREM/core/data/Pair.hpp>
+#include <GREM/core/data/String.hpp>
 #include <GREM/core/data/StringView.hpp>
 #include <GREM/core/fundamentals.hpp>
 
-#include <iterator> // std::input_iterator_tag, std::forward_iterator_tag
-#include <new>      // std::launder
+#include <iterator>  // std::input_iterator_tag, std::forward_iterator_tag
+#include <stdexcept> // std::invalid_argument
 
 namespace grem::unicode {
 
@@ -40,7 +41,7 @@ inline constexpr char32_t CODE_POINT_ERROR{0xFFFFFFFF};
  * UTF-8-encoded string.
  *
  * \param it input iterator to a sequence of UTF-8 code units. The expression
- *        `*it++` must be convertible to char8_t.
+ *        `*it++` must be bit-castable to char8_t.
  * \param end end iterator or sentinel that marks the end of the UTF-8 code unit
  *        sequence.
  *
@@ -59,14 +60,14 @@ template <input_iterator InputIterator, sentinel_for<InputIterator> Sentinel>
 		[[unlikely]] return {CODE_POINT_ERROR, it}; // Reached end.
 	}
 	char32_t codePoint{};
-	const char8_t c0 = static_cast<char8_t>(*it++);
+	const char8_t c0 = bit_cast<char8_t>(*it++);
 	if ((c0 & 0b10000000u) == 0) { // 0-127
 		[[likely]] codePoint = static_cast<char32_t>(c0);
 	} else if ((c0 & 0b11100000u) == 0b11000000u) { // 128-2047
 		if (it == end) {
 			[[unlikely]] return {CODE_POINT_ERROR, it}; // Missing continuation.
 		}
-		const char8_t c1 = static_cast<char8_t>(*it++);
+		const char8_t c1 = bit_cast<char8_t>(*it++);
 		if ((c1 & 0b11000000u) != 0b10000000u) {
 			[[unlikely]] return {CODE_POINT_ERROR, it}; // Invalid continuation.
 		}
@@ -78,11 +79,11 @@ template <input_iterator InputIterator, sentinel_for<InputIterator> Sentinel>
 		if (it == end) {
 			[[unlikely]] return {CODE_POINT_ERROR, it}; // Missing continuation.
 		}
-		const char8_t c1 = static_cast<char8_t>(*it++);
+		const char8_t c1 = bit_cast<char8_t>(*it++);
 		if (it == end) {
 			[[unlikely]] return {CODE_POINT_ERROR, it}; // Missing continuation.
 		}
-		const char8_t c2 = static_cast<char8_t>(*it++);
+		const char8_t c2 = bit_cast<char8_t>(*it++);
 		if ((c1 & 0b11000000u) != 0b10000000u || (c2 & 0b11000000u) != 0b10000000u) {
 			[[unlikely]] return {CODE_POINT_ERROR, it}; // Invalid continuation.
 		}
@@ -97,15 +98,15 @@ template <input_iterator InputIterator, sentinel_for<InputIterator> Sentinel>
 		if (it == end) {
 			[[unlikely]] return {CODE_POINT_ERROR, it}; // Missing continuation.
 		}
-		const char8_t c1 = static_cast<char8_t>(*it++);
+		const char8_t c1 = bit_cast<char8_t>(*it++);
 		if (it == end) {
 			[[unlikely]] return {CODE_POINT_ERROR, it}; // Missing continuation.
 		}
-		const char8_t c2 = static_cast<char8_t>(*it++);
+		const char8_t c2 = bit_cast<char8_t>(*it++);
 		if (it == end) {
 			[[unlikely]] return {CODE_POINT_ERROR, it}; // Missing continuation.
 		}
-		const char8_t c3 = static_cast<char8_t>(*it++);
+		const char8_t c3 = bit_cast<char8_t>(*it++);
 		if ((c1 & 0b11000000u) != 0b10000000u || (c2 & 0b11000000u) != 0b10000000u || (c3 & 0b11000000u) != 0b10000000u) {
 			[[unlikely]] return {CODE_POINT_ERROR, it}; // Invalid continuation.
 		}
@@ -316,7 +317,7 @@ private:
  */
 class UTF8View {
 public:
-	using iterator = UTF8Iterator<const char8_t*>;
+	using iterator = UTF8Iterator<const char*>;
 	using difference_type = typename iterator::difference_type;
 	using value_type = typename iterator::value_type;
 	using reference = typename iterator::reference;
@@ -326,16 +327,16 @@ public:
 
 	constexpr UTF8View() noexcept = default;
 
-	constexpr explicit UTF8View(UTF8StringView str) noexcept
-		: it(str.data(), str.data() + str.size()) {}
+	constexpr explicit UTF8View(StringView string) noexcept
+		: it(string.data(), string.data() + string.size()) {}
 
-	explicit UTF8View(StringView str) noexcept
-		: it(std::launder(reinterpret_cast<const char8_t*>(str.data())), std::launder(reinterpret_cast<const char8_t*>(str.data() + str.size()))) {
+	explicit UTF8View(UTF8StringView string) noexcept
+		: it(reinterpret_cast<const char*>(string.data()), reinterpret_cast<const char*>(string.data() + string.size())) {
 		static_assert(sizeof(char) == sizeof(char8_t));
 		static_assert(alignof(char) == alignof(char8_t));
 	}
 
-	[[nodiscard]] constexpr const iterator& begin() const noexcept {
+	[[nodiscard]] constexpr iterator begin() const noexcept {
 		return it;
 	}
 
@@ -344,8 +345,76 @@ public:
 	}
 
 private:
-	UTF8Iterator<const char8_t*> it{};
+	UTF8Iterator<const char*> it{};
 };
+
+/**
+ * Encode a UTF-8 string from a UTF-32-encoded string of Unicode code points.
+ *
+ * \param codePoints string of code points to encode.
+ *
+ * \return a UTF-8-encoded string containing the encoded representation of the
+ *         input.
+ *
+ * \throws std::invalid_argument if the given string contains invalid code
+ *         points.
+ * \throws std::length_error if the length of the decoded string exceeds the
+ *         maximum supported string size.
+ * \throws std::bad_alloc on allocation failure.
+ */
+[[nodiscard]] inline String encodeUTF8(UTF32StringView codePoints) {
+	String result{};
+	result.reserve(codePoints.size());
+	for (const char32_t codePoint : codePoints) {
+		if (!isValidCodePoint(codePoint)) {
+			throw std::invalid_argument{"Invalid code point in string."};
+		}
+		const InplaceBuffer<char8_t, 4> codeUnits = encodeUTF8FromCodePoint(codePoint);
+		for (const char8_t codeUnit : codeUnits) {
+			result.push_back(bit_cast<char>(codeUnit));
+		}
+	}
+	return result;
+}
+
+/**
+ * Decode a string of Unicode code points from a UTF-8-encoded string.
+ *
+ * \param string UTF-8-encoded string to decode.
+ *
+ * \return a UTF-32 string containing the decoded representation of the input.
+ *         May contain values of #CODE_POINT_ERROR for invalid code points that
+ *         failed to decode.
+ *
+ * \throws std::length_error if the length of the decoded string exceeds the
+ *         maximum supported string size.
+ * \throws std::bad_alloc on allocation failure.
+ */
+[[nodiscard]] inline UTF32String decodeUTF8(StringView string) {
+	UTF32String result{};
+	result.reserve(string.size());
+	for (const char32_t codePoint : UTF8View{string}) {
+		result.push_back(codePoint);
+	}
+	return result;
+}
+
+/**
+ * Decode a string of Unicode code points from a UTF-8-encoded string.
+ *
+ * \param string string of UTF-8 code units to decode.
+ *
+ * \return a UTF-32 string containing the decoded representation of the input.
+ *         May contain values of #CODE_POINT_ERROR for invalid code points that
+ *         failed to decode.
+ *
+ * \throws std::length_error if the length of the decoded string exceeds the
+ *         maximum supported string size.
+ * \throws std::bad_alloc on allocation failure.
+ */
+[[nodiscard]] inline UTF32String decodeUTF8(UTF8StringView string) {
+	return decodeUTF8(StringView{reinterpret_cast<const char*>(string.data()), string.size()});
+}
 
 } // namespace grem::unicode
 

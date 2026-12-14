@@ -13,8 +13,6 @@
 #include <GREM/core/geometry.hpp>
 #include <GREM/core/math.hpp>
 
-#include <new> // std::launder
-
 namespace grem::graphics {
 
 class Font2D; // Forward declaration, to avoid including Font2D.hpp.
@@ -356,13 +354,13 @@ public:
 	}
 
 	/**
-	 * Use a font to shape a string of UTF-8 encoded text into a sequence of
+	 * Use a font to shape a string of UTF-8-encoded text into a sequence of
 	 * glyphs that are ready to be drawn at a given offset, relative to any
 	 * starting position.
 	 *
 	 * \param font font to shape the glyphs with.
 	 * \param characterSize character size to shape the glyphs at.
-	 * \param string UTF-8 encoded text string to shape.
+	 * \param string UTF-8-encoded text string to shape.
 	 * \param offset relative offset from the starting position to begin shaping
 	 *        at.
 	 * \param scale scaling to apply to the size of the shaped glyphs. The
@@ -394,18 +392,51 @@ public:
 	 * \sa getShapedLinesInfo()
 	 * \sa getBoundingBox()
 	 */
-	GREM_API(graphics_2d) ShapeResult append(Font2D& font, uint32_t characterSize, UTF8StringView string, vec2 offset = {0.0f, 0.0f}, vec2 scale = {1.0f, 1.0f});
+	GREM_API(graphics_2d) ShapeResult append(Font2D& font, uint32_t characterSize, StringView string, vec2 offset = {0.0f, 0.0f}, vec2 scale = {1.0f, 1.0f});
 
 	/**
-	 * Helper overload of append() that takes an arbitrary byte string and
-	 * interprets it as UTF-8.
+	 * Use a font to shape a string of UTF-8-encoded text into a sequence of
+	 * glyphs that are ready to be drawn at a given offset, relative to any
+	 * starting position.
 	 *
-	 * \sa append(Font2D&, uint32_t, UTF8StringView, vec2, vec2)
+	 * \param font font to shape the glyphs with.
+	 * \param characterSize character size to shape the glyphs at.
+	 * \param string UTF-8-encoded text string to shape.
+	 * \param offset relative offset from the starting position to begin shaping
+	 *        at.
+	 * \param scale scaling to apply to the size of the shaped glyphs. The
+	 *        result is affected by Font2DOptions::useLinearFiltering.
+	 *
+	 * \return see ShapeResult.
+	 *
+	 * \throws graphics::Error on failure to shape a glyph.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 *
+	 * \note Right-to-left text shaping is currently not supported.
+	 * \note Grapheme clusters are currently not supported, and may be shaped
+	 *       incorrectly. Only one Unicode code point is shaped at a time.
+	 *
+	 * \warning If the string contains invalid UTF-8, the invalid code points
+	 *          will generate unspecified glyphs that may have any appearance.
+	 *
+	 * \remark The best visual results are usually achieved when the text is
+	 *         shaped at an appropriate character size to begin with, rather
+	 *         than relying on the scaling of this function. As such, the scale
+	 *         parameter should generally be kept at (1, 1) unless many
+	 *         different character sizes are used with this font and there is a
+	 *         strict requirement on the maximum size of the texture atlas.
+	 *
+	 * \sa getShapedGlyphs()
+	 * \sa getShapedGlyphsInfo()
+	 * \sa getShapedLinesInfo()
+	 * \sa getBoundingBox()
 	 */
-	ShapeResult append(Font2D& font, uint32_t characterSize, StringView string, vec2 offset = {0.0f, 0.0f}, vec2 scale = {1.0f, 1.0f}) {
+	ShapeResult append(Font2D& font, uint32_t characterSize, UTF8StringView string, vec2 offset = {0.0f, 0.0f}, vec2 scale = {1.0f, 1.0f}) {
 		static_assert(sizeof(char) == sizeof(char8_t));
 		static_assert(alignof(char) == alignof(char8_t));
-		return append(font, characterSize, UTF8StringView{std::launder(reinterpret_cast<const char8_t*>(string.data())), string.size()}, offset, scale);
+		return append(font, characterSize, StringView{reinterpret_cast<const char*>(string.data()), string.size()}, offset, scale);
 	}
 
 	/**

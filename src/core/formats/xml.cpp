@@ -13,7 +13,6 @@
 
 #include <charconv>     // std::from_chars_result, std::from_chars
 #include <memory>       // std::to_address
-#include <new>          // std::launder
 #include <system_error> // std::errc
 #include <utility>      // std::move
 
@@ -155,7 +154,7 @@ private:
 				throw xml::Error{"Invalid code point.", codePointStringBegin, lineNumber};
 			}
 			const InplaceBuffer<char8_t, 4> codePointUTF8 = unicode::encodeUTF8FromCodePoint(static_cast<char32_t>(codePointValue));
-			output.append(StringView{std::launder(reinterpret_cast<const char*>(codePointUTF8.data())), codePointUTF8.size()});
+			output.append(StringView{reinterpret_cast<const char*>(codePointUTF8.data()), codePointUTF8.size()});
 		} else {
 			char character{};
 			if (read("amp;")) {

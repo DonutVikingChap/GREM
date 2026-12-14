@@ -22,7 +22,6 @@
 #include <GREM/core/math.hpp>
 
 #include <charconv>     // std::from_chars_result, std::from_chars
-#include <new>          // std::launder
 #include <stdexcept>    // std::invalid_argument, std::out_of_range
 #include <system_error> // std::errc
 #include <type_traits>  // std::underlying_type_t
@@ -1599,7 +1598,7 @@ Asset Asset::parseBinary(Span<const byte> glbData, CStringView sourceFilepath) {
 		throw gltf::Error{"Invalid binary glTF format: Invalid JSON chunk length.", {.filepath = sourceFilepath}};
 	}
 	const Span<const byte> jsonChunk = chunks.subspan(0, static_cast<size_t>(jsonChunkLength));
-	const StringView jsonString{std::launder(reinterpret_cast<const char*>(jsonChunk.data())), jsonChunk.size()};
+	const StringView jsonString{reinterpret_cast<const char*>(jsonChunk.data()), jsonChunk.size()};
 	chunks = chunks.subspan(jsonChunk.size());
 	Span<const byte> binChunk{};
 	if (!chunks.empty()) {

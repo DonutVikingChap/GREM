@@ -13,7 +13,7 @@
 
 namespace grem::graphics {
 
-Text2D::ShapeResult Text2D::append(Font2D& font, uint32_t characterSize, UTF8StringView string, vec2 offset, vec2 scale) {
+Text2D::ShapeResult Text2D::append(Font2D& font, uint32_t characterSize, StringView string, vec2 offset, vec2 scale) {
 	const size_t baseShapedGlyphOffset = shapedGlyphsInfo.size();
 	const size_t baseShapedLineOffset = shapedLinesInfo.size();
 	const Box<2, float> previousBoundingBox = boundingBox;
@@ -36,7 +36,7 @@ Text2D::ShapeResult Text2D::append(Font2D& font, uint32_t characterSize, UTF8Str
 		const unicode::UTF8View codePoints{string};
 		for (auto it = codePoints.begin(); it != codePoints.end();) {
 			const size_t stringOffset = static_cast<size_t>(it.base() - codePoints.begin().base());
-			if (const char32_t codePoint = *it++; codePoint == '\n') {
+			if (const char32_t codePoint = *it++; codePoint == char32_t{'\n'}) {
 				const float lineWidth = floor(offset.x - startX);
 				shapedLinesInfo.back().shapedSize.x = lineWidth;
 
@@ -52,7 +52,7 @@ Text2D::ShapeResult Text2D::append(Font2D& font, uint32_t characterSize, UTF8Str
 				});
 			} else {
 				const Font2D::GlyphMetrics& glyphMetrics = font.getGlyphMetrics(characterSize, codePoint);
-				const vec2 kerning = font.getKerning(characterSize, codePoint, (it == codePoints.end()) ? char32_t{0} : *it);
+				const vec2 kerning = font.getKerning(characterSize, codePoint, (it == codePoints.end()) ? char32_t{'\0'} : *it);
 				const vec2 shapedOffset = floor(offset + glyphMetrics.bearing * scale);
 				const vec2 shapedSize = glyphMetrics.size * scale;
 				const vec2 shapedAdvance = vec2{glyphMetrics.advance + kerning.x, kerning.y} * scale;

@@ -36,7 +36,6 @@
 #include <iterator>         // std::begin, std::end, std::...streambuf_iterator
 #include <memory>           // std::allocator, std::allocator_traits
 #include <memory_resource>  // std::pmr::polymorphic_allocator
-#include <new>              // std::launder
 #include <ostream>          // std::ostream
 #include <sstream>          // std::istringstream, std::basic_istringstream, std::ostringstream, std::basic_ostringstream
 #include <stdexcept>        // std::out_of_range
@@ -769,7 +768,7 @@ public:
 	 * \throws std::bad_alloc on allocation failure.
 	 */
 	VariantBase(const char8_t* value, const allocator_type& allocator)
-		: VariantBase(std::launder(reinterpret_cast<const char*>(value)), allocator) {
+		: VariantBase(reinterpret_cast<const char*>(value), allocator) {
 		static_assert(sizeof(char) == sizeof(char8_t));
 		static_assert(alignof(char) == alignof(char8_t));
 	}
@@ -3132,7 +3131,7 @@ private:
 			}
 			if (peek() != '\\') {
 				const InplaceBuffer<char8_t, 4> codePointUTF8 = unicode::encodeUTF8FromCodePoint(peek());
-				string.append(StringView{std::launder(reinterpret_cast<const char*>(codePointUTF8.data())), codePointUTF8.size()});
+				string.append(StringView{reinterpret_cast<const char*>(codePointUTF8.data()), codePointUTF8.size()});
 				advance();
 				continue;
 			}
@@ -3184,7 +3183,7 @@ private:
 					continue;
 				default: {
 					const InplaceBuffer<char8_t, 4> codePointUTF8 = unicode::encodeUTF8FromCodePoint(peek());
-					string.append(StringView{std::launder(reinterpret_cast<const char*>(codePointUTF8.data())), codePointUTF8.size()});
+					string.append(StringView{reinterpret_cast<const char*>(codePointUTF8.data()), codePointUTF8.size()});
 					break;
 				}
 			}
@@ -3310,7 +3309,7 @@ private:
 				throw json::Error{"Invalid UTF-8.", source};
 			}
 			const InplaceBuffer<char8_t, 4> codePointUTF8 = unicode::encodeUTF8FromCodePoint(peek());
-			string.append(StringView{std::launder(reinterpret_cast<const char*>(codePointUTF8.data())), codePointUTF8.size()});
+			string.append(StringView{reinterpret_cast<const char*>(codePointUTF8.data()), codePointUTF8.size()});
 			advance();
 		} while (!hasReachedEnd() && !isWhitespace(peek()) && !isPunctuationCharacter(peek()) && peek() != '\"' && peek() != '\'' && peek() != '/');
 		TokenType type = TokenType::IDENTIFIER_NAME;
@@ -3352,7 +3351,7 @@ private:
 			throw json::Error{"Invalid code point value.", escapeSequenceSource};
 		}
 		const InplaceBuffer<char8_t, 4> codePointUTF8 = unicode::encodeUTF8FromCodePoint(static_cast<char32_t>(codePointValue));
-		output.append(StringView{std::launder(reinterpret_cast<const char*>(codePointUTF8.data())), codePointUTF8.size()});
+		output.append(StringView{reinterpret_cast<const char*>(codePointUTF8.data()), codePointUTF8.size()});
 	}
 
 	mutable unicode::UTF8Iterator<It> it;
@@ -3635,7 +3634,7 @@ public:
 	 *        JSON string.
 	 * \param allocator allocator to use.
 	 */
-	explicit Parser(unicode::UTF8View codePoints, const SourceLocation& source = {}, const allocator_type& allocator = allocator_type()) requires(same_as<It, const char8_t*>)
+	explicit Parser(unicode::UTF8View codePoints, const SourceLocation& source = {}, const allocator_type& allocator = allocator_type()) requires(same_as<It, const char*>)
 		: Parser(Lexer<It, Allocator>{codePoints.begin(), codePoints.end(), source, allocator}) {}
 
 	/**
@@ -3647,7 +3646,7 @@ public:
 	 *        JSON string.
 	 * \param allocator allocator to use.
 	 */
-	explicit Parser(UTF8StringView jsonString, const SourceLocation& source = {}, const allocator_type& allocator = allocator_type()) requires(same_as<It, const char8_t*>)
+	explicit Parser(UTF8StringView jsonString, const SourceLocation& source = {}, const allocator_type& allocator = allocator_type()) requires(same_as<It, const char*>)
 		: Parser(unicode::UTF8View{jsonString}, source, allocator) {}
 
 	/**
@@ -3660,7 +3659,7 @@ public:
 	 *        JSON string.
 	 * \param allocator allocator to use.
 	 */
-	explicit Parser(StringView jsonString, const SourceLocation& source = {}, const allocator_type& allocator = allocator_type()) requires(same_as<It, const char8_t*>)
+	explicit Parser(StringView jsonString, const SourceLocation& source = {}, const allocator_type& allocator = allocator_type()) requires(same_as<It, const char*>)
 		: Parser(unicode::UTF8View{jsonString}, source, allocator) {}
 
 	/**
@@ -4504,7 +4503,7 @@ private:
  * Parser for reading contiguous UTF-8-encoded JSON strings.
  */
 template <template <typename> typename Allocator>
-using StringParserBase = Parser<const char8_t*, Allocator>;
+using StringParserBase = Parser<const char*, Allocator>;
 
 /**
  * Parser for reading contiguous UTF-8-encoded JSON strings using the default
@@ -5056,7 +5055,7 @@ public:
 	 */
 	void writeString(UTF8StringView value) {
 		static_assert(sizeof(char8_t) == sizeof(char));
-		writeString(StringView{std::launder(reinterpret_cast<const char*>(value.data())), value.size()});
+		writeString(StringView{reinterpret_cast<const char*>(value.data()), value.size()});
 	}
 
 	/**
@@ -8261,14 +8260,14 @@ inline void ArrayBase<Allocator>::resize(size_type count, const value_type& valu
 
 template <template <typename> typename Allocator>
 inline ValueBase<Allocator> VariantBase<Allocator>::parse(UTF8StringView jsonString, const SourceLocation& source, const allocator_type& allocator) {
-	return ValueBase<Allocator>::parse(jsonString, source, allocator);
+	static_assert(sizeof(char) == sizeof(char8_t));
+	static_assert(alignof(char) == alignof(char8_t));
+	return parse(StringView{reinterpret_cast<const char*>(jsonString.data()), jsonString.size()}, source, allocator);
 }
 
 template <template <typename> typename Allocator>
 inline ValueBase<Allocator> VariantBase<Allocator>::parse(StringView jsonString, const SourceLocation& source, const allocator_type& allocator) {
-	static_assert(sizeof(char) == sizeof(char8_t));
-	static_assert(alignof(char) == alignof(char8_t));
-	return parse(UTF8StringView{std::launder(reinterpret_cast<const char8_t*>(jsonString.data())), jsonString.size()}, source, allocator);
+	return ValueBase<Allocator>::parse(jsonString, source, allocator);
 }
 
 template <template <typename> typename Allocator>
@@ -8278,15 +8277,15 @@ inline StringBase<Allocator> VariantBase<Allocator>::toString(const Serializatio
 
 template <template <typename> typename Allocator>
 inline ValueBase<Allocator> ValueBase<Allocator>::parse(UTF8StringView jsonString, const SourceLocation& source, const allocator_type& allocator) {
-	unicode::UTF8View codePoints{jsonString};
-	return Parser<const char8_t*, Allocator>{Lexer<const char8_t*, Allocator>{codePoints.begin(), codePoints.end(), source, allocator}, allocator}.parseFile();
+	static_assert(sizeof(char) == sizeof(char8_t));
+	static_assert(alignof(char) == alignof(char8_t));
+	return parse(StringView{reinterpret_cast<const char*>(jsonString.data()), jsonString.size()}, source, allocator);
 }
 
 template <template <typename> typename Allocator>
 inline ValueBase<Allocator> ValueBase<Allocator>::parse(StringView jsonString, const SourceLocation& source, const allocator_type& allocator) {
-	static_assert(sizeof(char) == sizeof(char8_t));
-	static_assert(alignof(char) == alignof(char8_t));
-	return parse(UTF8StringView{std::launder(reinterpret_cast<const char8_t*>(jsonString.data())), jsonString.size()}, source, allocator);
+	unicode::UTF8View codePoints{jsonString};
+	return Parser<const char*, Allocator>{Lexer<const char*, Allocator>{codePoints.begin(), codePoints.end(), source, allocator}, allocator}.parseFile();
 }
 
 } // namespace grem::json
