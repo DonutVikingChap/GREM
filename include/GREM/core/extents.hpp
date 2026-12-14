@@ -31,6 +31,16 @@ struct Extent;
 using Extent2D = Extent<2>; ///< Size of a 2D data region.
 using Extent3D = Extent<3>; ///< Size of a 3D data region.
 
+/**
+ * Rectangular region of data.
+ *
+ * \tparam N number of data dimensions. Must be 2 or 3.
+ */
+template <size_t N>
+struct Region;
+using Region2D = Region<2>; ///< Rectangular region of 2D data.
+using Region3D = Region<3>; ///< Rectangular region of 3D data.
+
 template <>
 struct Offset<3> {
 	/**
@@ -309,7 +319,7 @@ struct Extent<3> {
 	 * \note If the original size cannot fit within the target, then the chosen
 	 *       scale will be 1.
 	 */
-	uint32_t fitIntegerScaled(Extent targetSize) {
+	uint32_t fitIntegerScaled(Extent<3> targetSize) {
 		uint32_t scale = 1;
 		const uint32_t originalWidth = width;
 		const uint32_t originalHeight = height;
@@ -625,7 +635,7 @@ struct Extent<2> {
 	 * \note If the original size cannot fit within the target, then the chosen
 	 *       scale will be 1.
 	 */
-	uint32_t fitIntegerScaled(Extent targetSize) {
+	uint32_t fitIntegerScaled(Extent<2> targetSize) {
 		uint32_t scale = 1;
 		const uint32_t originalWidth = width;
 		const uint32_t originalHeight = height;
@@ -649,9 +659,23 @@ constexpr Offset2D& operator+=(Offset2D& a, Offset2D b) noexcept {
 	return a;
 }
 
+constexpr Offset3D& operator+=(Offset3D& a, Offset3D b) noexcept {
+	a.x += b.x;
+	a.y += b.y;
+	a.z += b.z;
+	return a;
+}
+
 constexpr Offset2D& operator+=(Offset2D& a, Extent2D b) noexcept {
 	a.x += static_cast<int32_t>(b.width);
 	a.y += static_cast<int32_t>(b.height);
+	return a;
+}
+
+constexpr Offset3D& operator+=(Offset3D& a, Extent3D b) noexcept {
+	a.x += static_cast<int32_t>(b.width);
+	a.y += static_cast<int32_t>(b.height);
+	a.z += static_cast<int32_t>(b.depth);
 	return a;
 }
 
@@ -661,51 +685,106 @@ constexpr Offset2D& operator-=(Offset2D& a, Extent2D b) noexcept {
 	return a;
 }
 
+constexpr Offset3D& operator-=(Offset3D& a, Extent3D b) noexcept {
+	a.x -= static_cast<int32_t>(b.width);
+	a.y -= static_cast<int32_t>(b.height);
+	a.z -= static_cast<int32_t>(b.depth);
+	return a;
+}
+
 [[nodiscard]] constexpr Offset2D operator-(Offset2D a) noexcept {
 	return {.x = -a.x, .y = -a.y};
+}
+
+[[nodiscard]] constexpr Offset3D operator-(Offset3D a) noexcept {
+	return {.x = -a.x, .y = -a.y, .z = -a.z};
 }
 
 [[nodiscard]] constexpr Offset2D operator+(Offset2D a, Offset2D b) noexcept {
 	return {.x = a.x + b.x, .y = a.y + b.y};
 }
 
+[[nodiscard]] constexpr Offset3D operator+(Offset3D a, Offset3D b) noexcept {
+	return {.x = a.x + b.x, .y = a.y + b.y, .z = a.z + b.z};
+}
+
 [[nodiscard]] constexpr Offset2D operator+(Offset2D a, Extent2D b) noexcept {
 	return {.x = a.x + static_cast<int32_t>(b.width), .y = a.y + static_cast<int32_t>(b.height)};
+}
+
+[[nodiscard]] constexpr Offset3D operator+(Offset3D a, Extent3D b) noexcept {
+	return {.x = a.x + static_cast<int32_t>(b.width), .y = a.y + static_cast<int32_t>(b.height), .z = a.z + static_cast<int32_t>(b.depth)};
 }
 
 [[nodiscard]] constexpr Offset2D operator+(Extent2D a, Offset2D b) noexcept {
 	return {.x = static_cast<int32_t>(a.width) + b.x, .y = static_cast<int32_t>(a.height) + b.y};
 }
 
+[[nodiscard]] constexpr Offset3D operator+(Extent3D a, Offset3D b) noexcept {
+	return {.x = static_cast<int32_t>(a.width) + b.x, .y = static_cast<int32_t>(a.height) + b.y, .z = static_cast<int32_t>(a.depth) + b.z};
+}
+
 [[nodiscard]] constexpr Offset2D operator-(Offset2D a, Offset2D b) noexcept {
 	return {.x = a.x - b.x, .y = a.y - b.y};
+}
+
+[[nodiscard]] constexpr Offset3D operator-(Offset3D a, Offset3D b) noexcept {
+	return {.x = a.x - b.x, .y = a.y - b.y, .z = a.z - b.z};
 }
 
 [[nodiscard]] constexpr Offset2D operator-(Offset2D a, Extent2D b) noexcept {
 	return {.x = a.x - static_cast<int32_t>(b.width), .y = a.y - static_cast<int32_t>(b.height)};
 }
 
+[[nodiscard]] constexpr Offset3D operator-(Offset3D a, Extent3D b) noexcept {
+	return {.x = a.x - static_cast<int32_t>(b.width), .y = a.y - static_cast<int32_t>(b.height), .z = a.z - static_cast<int32_t>(b.depth)};
+}
+
 [[nodiscard]] constexpr Offset2D operator-(Extent2D a, Offset2D b) noexcept {
 	return {.x = static_cast<int32_t>(a.width) - b.x, .y = static_cast<int32_t>(a.height) - b.y};
+}
+
+[[nodiscard]] constexpr Offset3D operator-(Extent3D a, Offset3D b) noexcept {
+	return {.x = static_cast<int32_t>(a.width) - b.x, .y = static_cast<int32_t>(a.height) - b.y, .z = static_cast<int32_t>(a.depth) - b.z};
 }
 
 [[nodiscard]] constexpr Offset2D operator*(Offset2D a, int32_t b) noexcept {
 	return {.x = a.x * b, .y = a.y * b};
 }
 
+[[nodiscard]] constexpr Offset3D operator*(Offset3D a, int32_t b) noexcept {
+	return {.x = a.x * b, .y = a.y * b, .z = a.z * b};
+}
+
 [[nodiscard]] constexpr Offset2D operator*(int32_t a, Offset2D b) noexcept {
 	return {.x = a * b.x, .y = a * b.y};
+}
+
+[[nodiscard]] constexpr Offset3D operator*(int32_t a, Offset3D b) noexcept {
+	return {.x = a * b.x, .y = a * b.y, .z = a * b.z};
 }
 
 [[nodiscard]] constexpr Offset2D operator/(Offset2D a, int32_t b) noexcept {
 	return {.x = a.x / b, .y = a.y / b};
 }
 
+[[nodiscard]] constexpr Offset3D operator/(Offset3D a, int32_t b) noexcept {
+	return {.x = a.x / b, .y = a.y / b, .z = a.z / b};
+}
+
 [[nodiscard]] constexpr Offset2D operator/(int32_t a, Offset2D b) noexcept {
 	return {.x = a / b.x, .y = a / b.y};
 }
 
+[[nodiscard]] constexpr Offset3D operator/(int32_t a, Offset3D b) noexcept {
+	return {.x = a / b.x, .y = a / b.y, .z = a / b.z};
+}
+
 [[nodiscard]] constexpr Offset2D operator*(Offset2D a, uint32_t b) noexcept {
+	return a * static_cast<int32_t>(b);
+}
+
+[[nodiscard]] constexpr Offset3D operator*(Offset3D a, uint32_t b) noexcept {
 	return a * static_cast<int32_t>(b);
 }
 
@@ -713,11 +792,23 @@ constexpr Offset2D& operator-=(Offset2D& a, Extent2D b) noexcept {
 	return static_cast<int32_t>(a) * b;
 }
 
+[[nodiscard]] constexpr Offset3D operator*(uint32_t a, Offset3D b) noexcept {
+	return static_cast<int32_t>(a) * b;
+}
+
 [[nodiscard]] constexpr Offset2D operator/(Offset2D a, uint32_t b) noexcept {
 	return a / static_cast<int32_t>(b);
 }
 
+[[nodiscard]] constexpr Offset3D operator/(Offset3D a, uint32_t b) noexcept {
+	return a / static_cast<int32_t>(b);
+}
+
 [[nodiscard]] constexpr Offset2D operator/(uint32_t a, Offset2D b) noexcept {
+	return static_cast<int32_t>(a) / b;
+}
+
+[[nodiscard]] constexpr Offset3D operator/(uint32_t a, Offset3D b) noexcept {
 	return static_cast<int32_t>(a) / b;
 }
 
@@ -727,9 +818,23 @@ constexpr Extent2D& operator+=(Extent2D& a, Extent2D b) noexcept {
 	return a;
 }
 
+constexpr Extent3D& operator+=(Extent3D& a, Extent3D b) noexcept {
+	a.width += b.width;
+	a.height += b.height;
+	a.depth += b.depth;
+	return a;
+}
+
 constexpr Extent2D& operator-=(Extent2D& a, Extent2D b) noexcept {
 	a.width -= b.width;
 	a.height -= b.height;
+	return a;
+}
+
+constexpr Extent3D& operator-=(Extent3D& a, Extent3D b) noexcept {
+	a.width -= b.width;
+	a.height -= b.height;
+	a.depth -= b.depth;
 	return a;
 }
 
@@ -739,9 +844,23 @@ constexpr Extent2D& operator*=(Extent2D& a, uint32_t b) noexcept {
 	return a;
 }
 
+constexpr Extent3D& operator*=(Extent3D& a, uint32_t b) noexcept {
+	a.width *= b;
+	a.height *= b;
+	a.depth *= b;
+	return a;
+}
+
 constexpr Extent2D& operator/=(Extent2D& a, uint32_t b) noexcept {
 	a.width /= b;
 	a.height /= b;
+	return a;
+}
+
+constexpr Extent3D& operator/=(Extent3D& a, uint32_t b) noexcept {
+	a.width /= b;
+	a.height /= b;
+	a.depth /= b;
 	return a;
 }
 
@@ -749,35 +868,54 @@ constexpr Extent2D& operator/=(Extent2D& a, uint32_t b) noexcept {
 	return {.width = a.width + b.width, .height = a.height + b.height};
 }
 
+[[nodiscard]] constexpr Extent3D operator+(Extent3D a, Extent3D b) noexcept {
+	return {.width = a.width + b.width, .height = a.height + b.height, .depth = a.depth + b.depth};
+}
+
 [[nodiscard]] constexpr Extent2D operator-(Extent2D a, Extent2D b) noexcept {
 	return {.width = a.width - b.width, .height = a.height - b.height};
+}
+
+[[nodiscard]] constexpr Extent3D operator-(Extent3D a, Extent3D b) noexcept {
+	return {.width = a.width - b.width, .height = a.height - b.height, .depth = a.depth - b.depth};
 }
 
 [[nodiscard]] constexpr Extent2D operator*(Extent2D a, uint32_t b) noexcept {
 	return {.width = a.width * b, .height = a.height * b};
 }
 
+[[nodiscard]] constexpr Extent3D operator*(Extent3D a, uint32_t b) noexcept {
+	return {.width = a.width * b, .height = a.height * b, .depth = a.depth * b};
+}
+
 [[nodiscard]] constexpr Extent2D operator*(uint32_t a, Extent2D b) noexcept {
 	return {.width = a * b.width, .height = a * b.height};
+}
+
+[[nodiscard]] constexpr Extent3D operator*(uint32_t a, Extent3D b) noexcept {
+	return {.width = a * b.width, .height = a * b.height, .depth = a * b.depth};
 }
 
 [[nodiscard]] constexpr Extent2D operator/(Extent2D a, uint32_t b) noexcept {
 	return {.width = a.width / b, .height = a.height / b};
 }
 
+[[nodiscard]] constexpr Extent3D operator/(Extent3D a, uint32_t b) noexcept {
+	return {.width = a.width / b, .height = a.height / b, .depth = a.depth / b};
+}
+
 [[nodiscard]] constexpr Extent2D operator/(uint32_t a, Extent2D b) noexcept {
 	return {.width = a / b.width, .height = a / b.height};
 }
 
-/**
- * Rectangular region of data.
- *
- * \tparam N number of data dimensions. Must be 2 or 3.
- */
-template <size_t N>
-struct Region {
-	Offset<N> offset{}; ///< %Offset of the region.
-	Extent<N> size;     ///< Size of the region.
+[[nodiscard]] constexpr Extent3D operator/(uint32_t a, Extent3D b) noexcept {
+	return {.width = a / b.width, .height = a / b.height, .depth = a / b.depth};
+}
+
+template <>
+struct Region<3> {
+	Offset<3> offset{}; ///< %Offset of the region.
+	Extent<3> size;     ///< Size of the region.
 
 	/**
 	 * Compare this region's offset and extents to another for equality.
@@ -786,7 +924,7 @@ struct Region {
 	 *
 	 * \return true if the regions are equal, false otherwise.
 	 */
-	[[nodiscard]] constexpr bool operator==(const Region<N>& other) const = default;
+	[[nodiscard]] constexpr bool operator==(const Region<3>& other) const = default;
 
 	/**
 	 * Check if a given point is contained within the extents of this region.
@@ -795,7 +933,64 @@ struct Region {
 	 *
 	 * \return true if the region contains the given point, false otherwise.
 	 */
-	[[nodiscard]] constexpr bool contains(Offset<N> point) const noexcept {
+	[[nodiscard]] constexpr bool contains(Offset<3> point) const noexcept {
+		return point.x >= offset.x && point.y >= offset.y && point.z >= offset.z && static_cast<uint32_t>(point.x - offset.x) < size.width &&
+		       static_cast<uint32_t>(point.y - offset.y) < size.height && static_cast<uint32_t>(point.z - offset.z) < size.depth;
+	}
+
+	/**
+	 * Fit the region into the middle of a target region at the largest positive
+	 * integer scale of its original size that still fits within the target.
+	 *
+	 * \param targetRegion target region to fit the region into.
+	 *
+	 * \return the integer scale that was chosen.
+	 *
+	 * \note If the original size cannot fit within the target, then the chosen
+	 *       scale will be 1.
+	 */
+	uint32_t fitCenteredIntegerScaled(Region<3> targetRegion) {
+		const uint32_t scale = size.fitIntegerScaled(targetRegion.size);
+		offset = targetRegion.offset + (static_cast<Offset<3>>(targetRegion.size) - size) / 2;
+		return scale;
+	}
+};
+
+template <>
+struct Region<2> {
+	Offset<2> offset{}; ///< %Offset of the region.
+	Extent<2> size;     ///< Size of the region.
+
+	/**
+	 * Convert this region to a 3D region.
+	 *
+	 * \return the equivalent 3D region, with a depth offset of 0 and a depth of
+	 *         1.
+	 */
+	constexpr operator Region<3>() const noexcept {
+		return Region<3>{
+			.offset{.x = offset.x, .y = offset.y, .z = 0},
+			.size{.width = size.width, .height = size.height, .depth = 1},
+		};
+	}
+
+	/**
+	 * Compare this region's offset and extents to another for equality.
+	 *
+	 * \param other the region to compare this one to.
+	 *
+	 * \return true if the regions are equal, false otherwise.
+	 */
+	[[nodiscard]] constexpr bool operator==(const Region<2>& other) const = default;
+
+	/**
+	 * Check if a given point is contained within the extents of this region.
+	 *
+	 * \param point point to check.
+	 *
+	 * \return true if the region contains the given point, false otherwise.
+	 */
+	[[nodiscard]] constexpr bool contains(Offset<2> point) const noexcept {
 		return point.x >= offset.x && point.y >= offset.y && static_cast<uint32_t>(point.x - offset.x) < size.width && static_cast<uint32_t>(point.y - offset.y) < size.height;
 	}
 
@@ -810,14 +1005,12 @@ struct Region {
 	 * \note If the original size cannot fit within the target, then the chosen
 	 *       scale will be 1.
 	 */
-	uint32_t fitCenteredIntegerScaled(Region targetRegion) {
+	uint32_t fitCenteredIntegerScaled(Region<2> targetRegion) {
 		const uint32_t scale = size.fitIntegerScaled(targetRegion.size);
-		offset = targetRegion.offset + (static_cast<Offset<N>>(targetRegion.size) - size) / 2;
+		offset = targetRegion.offset + (static_cast<Offset<2>>(targetRegion.size) - size) / 2;
 		return scale;
 	}
 };
-using Region2D = Region<2>; ///< Rectangular region of 2D data.
-using Region3D = Region<3>; ///< Rectangular region of 3D data.
 
 } // namespace grem
 
