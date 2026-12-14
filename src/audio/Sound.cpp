@@ -201,6 +201,41 @@ Sound::Sound(SoundStage& soundStage, void* handle, const SoundOptions& options)
 	source.setSingleInstance(options.singleInstance);
 }
 
+void Sound::setVolume(float newVolume) {
+	SoLoud::AudioSource& source = *static_cast<SoLoud::AudioSource*>(sourceHandle.get());
+	source.setVolume(newVolume);
+}
+
+void Sound::setRange(float newMinDistance, float newMaxDistance) {
+	SoLoud::AudioSource& source = *static_cast<SoLoud::AudioSource*>(sourceHandle.get());
+	source.set3dMinMaxDistance(newMinDistance, newMaxDistance);
+}
+
+void Sound::setAttenuation(SoundAttenuationModel newAttenuationModel, float newRolloffFactor) {
+	SoLoud::AudioSource& source = *static_cast<SoLoud::AudioSource*>(sourceHandle.get());
+	source.set3dAttenuation(getSoLoudAttenuationModel(newAttenuationModel), newRolloffFactor);
+}
+
+void Sound::setDopplerFactor(float newDopplerFactor) {
+	SoLoud::AudioSource& source = *static_cast<SoLoud::AudioSource*>(sourceHandle.get());
+	source.set3dDopplerFactor(newDopplerFactor);
+}
+
+void Sound::setDistanceDelayEnabled(bool newUseDistanceDelay) {
+	SoLoud::AudioSource& source = *static_cast<SoLoud::AudioSource*>(sourceHandle.get());
+	source.set3dDistanceDelay(newUseDistanceDelay);
+}
+
+void Sound::setListenerRelative(bool newListenerRelative) {
+	SoLoud::AudioSource& source = *static_cast<SoLoud::AudioSource*>(sourceHandle.get());
+	source.set3dListenerRelative(newListenerRelative);
+}
+
+void Sound::setLooping(bool newLooping) {
+	SoLoud::AudioSource& source = *static_cast<SoLoud::AudioSource*>(sourceHandle.get());
+	source.setLooping(newLooping);
+}
+
 void Sound::removeFilter(size_t filterSlotIndex) noexcept {
 	GREM_ASSERT(filterSlotIndex < MAX_FILTER_COUNT);
 	if (filters) {

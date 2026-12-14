@@ -26,7 +26,8 @@ namespace grem::audio {
  * Distance attenuation/falloff model for 3D positional audio.
  */
 enum class SoundAttenuationModel : uint8_t { // NOLINT(performance-enum-size)
-                                             /**
+
+    /**
 	 * No distance attenuation; sound has the same volume regardless of distance
 	 * between the sound instance and the listener.
 	 */
@@ -130,7 +131,8 @@ struct SoundOptions {
 
 	/**
 	 * Maximum distance of the range where the distance between the sound
-	 * instance and listener changes sound attenuation/falloff for this sound.
+	 * instance and listener changes the sound attenuation/falloff for this
+	 * sound.
 	 *
 	 * Beyond this range, the distance between sound instance and listener stops
 	 * having an effect on the volume.
@@ -349,6 +351,122 @@ public:
 	explicit operator bool() const noexcept {
 		return static_cast<bool>(sourceHandle);
 	}
+
+	/**
+	 * Set the default volume of instances of this sound, which is used if no
+	 * volume override is specified when the sound is played.
+	 *
+	 * When used, the amplitude of the playing sound is multiplied by this gain
+	 * value, meaning that a value of 1 represents no change, i.e.\ 100% of the
+	 * original volume of the loaded sound file.
+	 *
+	 * \param newVolume new volume value.
+	 *
+	 * \sa SoundOptions::volume
+	 */
+	GREM_API(audio) void setVolume(float newVolume);
+
+	/**
+	 * Set the minimum and maximum distances of the range where the distance
+	 * between the sound instance and listener changes the sound
+	 * attenuation/falloff for this sound.
+	 *
+	 * Beyond this range, the distance between sound instance and listener stops
+	 * having an effect on the volume.
+	 *
+	 * See SoundAttenuationModel for the effect these parameters have when using
+	 * the different attenuation models, as well as the restrictions on their
+	 * values for well-defined results.
+	 *
+	 * \param newMinDistance new minimum distance of the range.
+	 * \param newMaxDistance new maximum distance of the range.
+	 *
+	 * \warning When using the default attenuation model, newMinDistance must be
+	 *          greater than 0, and less than or equal to newMaxDistance.
+	 *
+	 * \sa SoundOptions::minDistance
+	 * \sa SoundOptions::maxDistance
+	 */
+	GREM_API(audio) void setRange(float newMinDistance, float newMaxDistance);
+
+	/**
+	 * Set the distance attenuation/falloff model and rollof factor to use for
+	 * 3D positional audio when playing this sound, See SoundAttenuationModel
+	 * for the different alternatives.
+	 *
+	 * In general, a larger rolloff factor causes the sound volume to drop more
+	 * steeply with the distance between the sound instance and listener.
+	 *
+	 * See SoundAttenuationModel for the effect the rolloff factor has when
+	 * using the different attenuation models, as well as the restrictions on
+	 * its value for well-defined results.
+	 *
+	 * \param newAttenuationModel new attenuation model.
+	 * \param newRolloffFactor new rolloff factor value.
+	 *
+	 * \remark The recommended attenuation model for most applications is
+	 *         SoundAttenuationModel::INVERSE_DISTANCE.
+	 *
+	 * \warning When using the default attenuation model, newRolloffFactor must
+	 *          be greater than 0.
+	 *
+	 * \sa SoundOptions::attenuationModel
+	 * \sa SoundOptions::rolloffFactor
+	 */
+	GREM_API(audio) void setAttenuation(SoundAttenuationModel newAttenuationModel, float newRolloffFactor);
+
+	/**
+	 * Set the strength of the doppler effect for this sound.
+	 *
+	 * The doppler effect depends on the velocity of the sound instance and the
+	 * listener as well as the speed of sound that is set in the SoundStage.
+	 * When both velocities are 0, there is no doppler effect, and in that case
+	 * this parameter makes no difference to the sound.
+	 *
+	 * \param newDopplerFactor new doppler factor value.
+	 *
+	 * \sa SoundOptions::dopplerFactor
+	 */
+	GREM_API(audio) void setDopplerFactor(float newDopplerFactor);
+
+	/**
+	 * Set whether to simulate the delay due to the speed of sound between the
+	 * sound being played and the sound being heard or not.
+	 *
+	 * When enabled, the delay depends on the distance between the sound
+	 * instance and the listener as well as the sound speed set in the
+	 * SoundStage.
+	 *
+	 * \param newUseDistanceDelay true to enable distance delay, false to
+	 *        disable.
+	 *
+	 * \sa SoundOptions::useDistanceDelay
+	 */
+	GREM_API(audio) void setDistanceDelayEnabled(bool newUseDistanceDelay);
+
+	/**
+	 * Set whether to ignore the listener's sound stage position when playing
+	 * this sound in 3D or not.
+	 *
+	 * When enabled, the position of the sound instance is treated as being
+	 * relative to the listener, as if the listener's position is (0, 0, 0).
+	 *
+	 * \param newListenerRelative true to enable listener-relative mode, false
+	 *        to disable.
+	 *
+	 * \sa SoundOptions::listenerRelative
+	 */
+	GREM_API(audio) void setListenerRelative(bool newListenerRelative);
+
+	/**
+	 * Set whether to default to playing instances of this sound on repeat
+	 * instead of just playing them once.
+	 *
+	 * \param newLooping true to enable looping, false to disable.
+	 *
+	 * \sa SoundOptions::looping
+	 */
+	GREM_API(audio) void setLooping(bool newLooping);
 
 	/**
 	 * Set the filter at a particular filter slot of the sound.
