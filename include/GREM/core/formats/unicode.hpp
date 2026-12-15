@@ -15,6 +15,7 @@
 
 #include <iterator>  // std::input_iterator_tag, std::forward_iterator_tag
 #include <stdexcept> // std::invalid_argument
+#include <utility>   // std::move
 
 namespace grem::unicode {
 
@@ -402,14 +403,62 @@ private:
 }
 
 /**
+ * Encode a UTF-8 string from a UTF-32-encoded string of Unicode code points,
+ * using a predicate to decide which code points to keep.
+ *
+ * \param codePoints string of code points to encode.
+ * \param predicate condition that must be met for each code point in order to
+ *        keep it in the output. Must return bool and accept a char32_t as a
+ *        parameter, which may include #CODE_POINT_ERROR if the given string
+ *        contains invalid UTF-8.
+ *
+ * \return a UTF-8-encoded string containing the encoded representation of the
+ *         input, excluding any code points that did not pass the filter.
+ *
+ * \throws std::length_error if the length of the encoded string exceeds the
+ *         maximum supported string size.
+ * \throws std::bad_alloc on allocation failure.
+ * \throws any exception thrown by the predicate function.
+ */
+[[nodiscard]] inline String encodeUTF8Filtered(UTF32StringView codePoints, auto predicate) {
+	String result{};
+	result.reserve(codePoints.size());
+	for (const char32_t codePoint : codePoints) {
+		if (predicate(codePoint)) {
+			const InplaceBuffer<char8_t, 4> codeUnits = encodeUTF8FromCodePoint(codePoint);
+			for (const char8_t codeUnit : codeUnits) {
+				result.push_back(bit_cast<char>(codeUnit));
+			}
+		}
+	}
+	return result;
+}
+
+/**
+ * Encode a UTF-8 string from a UTF-32-encoded string of Unicode code points,
+ * ignoring invalid code points.
+ *
+ * \param codePoints string of code points to encode.
+ *
+ * \return a UTF-32 string containing the decoded representation of the input,
+ *         excluding invalid code points.
+ *
+ * \throws std::length_error if the length of the encoded string exceeds the
+ *         maximum supported string size.
+ * \throws std::bad_alloc on allocation failure.
+ */
+[[nodiscard]] inline String encodeUTF8Filtered(UTF32StringView codePoints) {
+	return encodeUTF8Filtered(codePoints, [](char32_t codePoint) -> bool { return isValidCodePoint(codePoint); });
+}
+
+/**
  * Decode a string of Unicode code points from a UTF-8-encoded string.
  *
  * \param string UTF-8-encoded string to decode.
  *
  * \return a UTF-32 string containing the decoded representation of the input.
- *         May contain values of #CODE_POINT_ERROR for invalid code points that
- *         failed to decode.
  *
+ * \throws std::invalid_argument if the given string contains invalid UTF-8.
  * \throws std::length_error if the length of the decoded string exceeds the
  *         maximum supported string size.
  * \throws std::bad_alloc on allocation failure.
@@ -418,6 +467,9 @@ private:
 	UTF32String result{};
 	result.reserve(string.size());
 	for (const char32_t codePoint : UTF8View{string}) {
+		if (codePoint == CODE_POINT_ERROR) {
+			throw std::invalid_argument{"Invalid UTF-8."};
+		}
 		result.push_back(codePoint);
 	}
 	return result;
@@ -429,15 +481,99 @@ private:
  * \param string string of UTF-8 code units to decode.
  *
  * \return a UTF-32 string containing the decoded representation of the input.
- *         May contain values of #CODE_POINT_ERROR for invalid code points that
- *         failed to decode.
  *
+ * \throws std::invalid_argument if the given string contains invalid UTF-8.
  * \throws std::length_error if the length of the decoded string exceeds the
  *         maximum supported string size.
  * \throws std::bad_alloc on allocation failure.
  */
 [[nodiscard]] inline UTF32String decodeUTF8(UTF8StringView string) {
 	return decodeUTF8(StringView{reinterpret_cast<const char*>(string.data()), string.size()});
+}
+
+/**
+ * Decode a string of Unicode code points from a UTF-8-encoded string, using a
+ * predicate to decide which code points to keep.
+ *
+ * \param string UTF-8-encoded string to decode.
+ * \param predicate condition that must be met for each code point in order to
+ *        keep it in the output. Must return bool and accept a char32_t as a
+ *        parameter, which may include #CODE_POINT_ERROR if the given string
+ *        contains invalid UTF-8.
+ *
+ * \return a UTF-32 string containing the decoded representation of the input,
+ *         excluding any code points that did not pass the filter.
+ *
+ * \throws std::length_error if the length of the decoded string exceeds the
+ *         maximum supported string size.
+ * \throws std::bad_alloc on allocation failure.
+ * \throws any exception thrown by the predicate function.
+ */
+[[nodiscard]] inline UTF32String decodeUTF8Filtered(StringView string, auto predicate) {
+	UTF32String result{};
+	result.reserve(string.size());
+	for (const char32_t codePoint : UTF8View{string}) {
+		if (predicate(codePoint)) {
+			result.push_back(codePoint);
+		}
+	}
+	return result;
+}
+
+/**
+ * Decode a string of Unicode code points from a UTF-8-encoded string, using a
+ * predicate to decide which code points to keep.
+ *
+ * \param string string of UTF-8 code units to decode.
+ * \param predicate condition that must be met for each code point in order to
+ *        keep it in the output. Must return bool and accept a char32_t as a
+ *        parameter, which may include #CODE_POINT_ERROR if the given string
+ *        contains invalid UTF-8.
+ *
+ * \return a UTF-32 string containing the decoded representation of the input,
+ *         excluding any code points that did not pass the filter.
+ *
+ * \throws std::length_error if the length of the decoded string exceeds the
+ *         maximum supported string size.
+ * \throws std::bad_alloc on allocation failure.
+ * \throws any exception thrown by the predicate function.
+ */
+[[nodiscard]] inline UTF32String decodeUTF8Filtered(UTF8StringView string, auto predicate) {
+	return decodeUTF8Filtered(StringView{reinterpret_cast<const char*>(string.data()), string.size()}, std::move(predicate));
+}
+
+/**
+ * Decode a string of Unicode code points from a UTF-8-encoded string, ignoring
+ * invalid UTF-8.
+ *
+ * \param string UTF-8-encoded string to decode.
+ *
+ * \return a UTF-32 string containing the decoded representation of the input,
+ *         excluding invalid code points.
+ *
+ * \throws std::length_error if the length of the decoded string exceeds the
+ *         maximum supported string size.
+ * \throws std::bad_alloc on allocation failure.
+ */
+[[nodiscard]] inline UTF32String decodeUTF8Filtered(StringView string) {
+	return decodeUTF8Filtered(string, [](char32_t codePoint) -> bool { return codePoint != CODE_POINT_ERROR; });
+}
+
+/**
+ * Decode a string of Unicode code points from a UTF-8-encoded string, ignoring
+ * invalid UTF-8.
+ *
+ * \param string string of UTF-8 code units to decode.
+ *
+ * \return a UTF-32 string containing the decoded representation of the input,
+ *         excluding invalid code points.
+ *
+ * \throws std::length_error if the length of the decoded string exceeds the
+ *         maximum supported string size.
+ * \throws std::bad_alloc on allocation failure.
+ */
+[[nodiscard]] inline UTF32String decodeUTF8Filtered(UTF8StringView string) {
+	return decodeUTF8Filtered(StringView{reinterpret_cast<const char*>(string.data()), string.size()});
 }
 
 } // namespace grem::unicode
