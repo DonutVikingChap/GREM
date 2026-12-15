@@ -367,12 +367,36 @@ private:
 	result.reserve(codePoints.size());
 	for (const char32_t codePoint : codePoints) {
 		if (!isValidCodePoint(codePoint)) {
-			throw std::invalid_argument{"Invalid code point in string."};
+			throw std::invalid_argument{"Invalid code point."};
 		}
 		const InplaceBuffer<char8_t, 4> codeUnits = encodeUTF8FromCodePoint(codePoint);
 		for (const char8_t codeUnit : codeUnits) {
 			result.push_back(bit_cast<char>(codeUnit));
 		}
+	}
+	return result;
+}
+
+/**
+ * Encode a UTF-8 string from a Unicode code point.
+ *
+ * \param codePoint code point to encode.
+ *
+ * \return a UTF-8-encoded string containing the encoded representation of the
+ *         input.
+ *
+ * \throws std::invalid_argument if the given code point is invalid.
+ * \throws std::bad_alloc on allocation failure.
+ */
+[[nodiscard]] inline String encodeUTF8(char32_t codePoint) {
+	String result{};
+	if (!isValidCodePoint(codePoint)) {
+		throw std::invalid_argument{"Invalid code point."};
+	}
+	const InplaceBuffer<char8_t, 4> codeUnits = encodeUTF8FromCodePoint(codePoint);
+	result.reserve(codeUnits.size());
+	for (const char8_t codeUnit : codeUnits) {
+		result.push_back(bit_cast<char>(codeUnit));
 	}
 	return result;
 }
