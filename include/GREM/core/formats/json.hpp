@@ -6253,33 +6253,52 @@ public:
 	 */
 	template <typename DeserializerOverride = detail::NoDeserializerOverride>
 	SourceLocation readArray(auto& value, DeserializerOverride deserializerOverride = {}) {
-		const SourceLocation source = parser.peek().source;
-		if (const Token token = parser.eat(); token.type != TokenType::PUNCTUATOR_OPEN_SQUARE_BRACKET) {
-			throw json::Error{"Expected an array.", token.source};
-		}
-		value.clear();
-		if (parser.peek().type == TokenType::PUNCTUATOR_CLOSE_SQUARE_BRACKET) {
-			parser.advance();
-		} else {
-			while (true) {
-				std::remove_cvref_t<decltype(*std::begin(value))> item{};
-				deserialize(item, deserializerOverride);
-				value.push_back(std::move(item));
-				const Token token = parser.eat();
-				if (token.type == TokenType::PUNCTUATOR_CLOSE_SQUARE_BRACKET) {
-					break;
-				}
-				if (token.type == TokenType::PUNCTUATOR_COMMA) {
-					if (parser.peek().type == TokenType::PUNCTUATOR_CLOSE_SQUARE_BRACKET) {
-						parser.advance();
+		if constexpr (requires {
+						  value.clear();
+						  value.push_back(std::remove_cvref_t<decltype(*std::begin(value))>{});
+					  }) {
+			const SourceLocation source = parser.peek().source;
+			if (const Token token = parser.eat(); token.type != TokenType::PUNCTUATOR_OPEN_SQUARE_BRACKET) {
+				throw json::Error{"Expected an array.", token.source};
+			}
+			value.clear();
+			if (parser.peek().type == TokenType::PUNCTUATOR_CLOSE_SQUARE_BRACKET) {
+				parser.advance();
+			} else {
+				while (true) {
+					std::remove_cvref_t<decltype(*std::begin(value))> item{};
+					deserialize(item, deserializerOverride);
+					value.push_back(std::move(item));
+					const Token token = parser.eat();
+					if (token.type == TokenType::PUNCTUATOR_CLOSE_SQUARE_BRACKET) {
 						break;
 					}
-				} else {
-					throw json::Error{"Expected a comma or closing bracket.", token.source};
+					if (token.type == TokenType::PUNCTUATOR_COMMA) {
+						if (parser.peek().type == TokenType::PUNCTUATOR_CLOSE_SQUARE_BRACKET) {
+							parser.advance();
+							break;
+						}
+					} else {
+						throw json::Error{"Expected a comma or closing bracket.", token.source};
+					}
 				}
 			}
+			return source;
+		} else {
+			size_t index = 0;
+			const size_t size = std::size(value);
+			const SourceLocation source = readCustomArray([&](const json::SourceLocation& source) -> void {
+				if (index >= size) {
+					throw json::Error{"Expected " + toString(size) + " array items.", source};
+				}
+				deserialize(value[index], deserializerOverride);
+				++index;
+			});
+			if (index != size) {
+				throw json::Error{"Expected " + toString(size) + " array items.", source};
+			}
+			return source;
 		}
-		return source;
 	}
 
 	/**
@@ -7477,29 +7496,18 @@ inline void Reader::deserialize(T& value, DeserializerOverride deserializerOverr
 	} else if constexpr (detail::serializable_as_list<X>) {
 		readArray(value, deserializerOverride);
 	} else if constexpr (detail::serializable_as_array<X>) {
-		size_t index = 0;
-		const size_t size = std::size(value);
-		using Element = std::remove_cvref_t<decltype(value[index])>;
+		using Element = std::remove_cvref_t<decltype(value[size_t{}])>;
 		if constexpr (
 			requires(const T t, const size_t i) {
 				X::RANK;
 				t[i] == t[i];
 			} && !detail::serializable_as_array<Element> && requires(Element e) { X{e}; }) {
 			if (!nextIsArray()) {
-				value = X{deserialize<std::remove_cvref_t<decltype(value[index])>>(deserializerOverride)};
+				value = X{deserialize<std::remove_cvref_t<decltype(value[size_t{}])>>(deserializerOverride)};
 				return;
 			}
 		}
-		const SourceLocation source = readCustomArray([&](const json::SourceLocation& source) -> void {
-			if (index >= size) {
-				throw json::Error{"Expected " + toString(size) + " array items.", source};
-			}
-			deserialize(value[index], deserializerOverride);
-			++index;
-		});
-		if (index != size) {
-			throw json::Error{"Expected " + toString(size) + " array items.", source};
-		}
+		readArray(value, deserializerOverride);
 	} else if constexpr (detail::serializable_as_optional<X>) {
 		readOptional(value, deserializerOverride);
 	} else if constexpr (aggregate<X>) {
