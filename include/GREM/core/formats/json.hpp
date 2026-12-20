@@ -5549,6 +5549,22 @@ public:
 		, options(options) {}
 
 	/**
+	 * Get the source location of the next value of the input, without consuming
+	 * it.
+	 *
+	 * \return the location of the next value that is about to be read.
+	 *
+	 * \throws json::Error on invalid input.
+	 * \throws std::length_error if an internal size limit was exceeded.
+	 * \throws std::bad_array_new_length if an internal size limit was exceeded.
+	 * \throws std::bad_alloc on allocation failure.
+	 * \throws any exception thrown by the underlying input stream.
+	 */
+	[[nodiscard]] SourceLocation getNextSource() const {
+		return parser.peek().source;
+	}
+
+	/**
 	 * Read a single JSON value of type Null from the input.
 	 *
 	 * \return the location of the parsed value.

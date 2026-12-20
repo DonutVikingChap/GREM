@@ -57,8 +57,10 @@ void InputManager::loadConfiguration(String fileContents, CStringView filepath, 
 						};
 						if (reader.nextIsString()) {
 							bindAction(source, reader.readString());
-						} else {
+						} else if (reader.nextIsArray()) {
 							reader.readCustomArray([&](const json::SourceLocation& source) -> void { bindAction(source, reader.readString()); });
+						} else {
+							throw json::Error{"Expected a string or an array.", reader.getNextSource()};
 						}
 					} else {
 						throw json::Error{formatString("Invalid input identifier \"{}\".", key), source};

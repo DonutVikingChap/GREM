@@ -82,7 +82,7 @@ private:
 			paintableBrushes.push_back({
 				.name = tileName + " (patch)",
 				.brushID = brushes
-			        .insert(Brush{
+				    .insert(Brush{
 						.origin{0.5f, 0.5f},
 						.tilePlacements{
 							{.offset{-1, -3, 0}, .tile = tile},
@@ -130,7 +130,7 @@ private:
 							{.offset{1, 3, 0}, .tile = tile},
 						},
 					})
-			        ->first,
+				    ->first,
 				.previewColor = getTileCenterPixel(tile.tile),
 			});
 		}
@@ -203,8 +203,10 @@ private:
 						const StringView filepathPrefix = filepath.substr(0, filepath.find_last_of("/\\") + 1);
 						if (reader.nextIsString()) {
 							extend(schema, filesystem, String{filepathPrefix} + reader.readString());
-						} else {
+						} else if (reader.nextIsArray()) {
 							reader.readCustomArray([&](const json::SourceLocation&) -> void { extend(schema, filesystem, String{filepathPrefix} + reader.readString()); });
+						} else {
+							throw json::Error{"Expected a string or an array.", reader.getNextSource()};
 						}
 					} else if (key == "maps") {
 						reader.readCustomArray([&](const json::SourceLocation&) -> void { mapFilepaths.push_back(reader.readString()); });

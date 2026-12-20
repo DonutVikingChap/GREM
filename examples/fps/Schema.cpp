@@ -641,7 +641,7 @@ void Schema::extendImplementation(String fileContents, CStringView filepath, con
 						}
 						const String nestedFilepath = String{filepathPrefix} + reader.readString();
 						extend(filesystem->readInputFileString(nestedFilepath), nestedFilepath, filesystem);
-					} else {
+					} else if (reader.nextIsArray()) {
 						reader.readCustomArray([&](const json::SourceLocation&) -> void {
 							if (!filesystem || !visitedFilepaths) {
 								throw json::Error{"Nested schema files are not supported in this context.", source};
@@ -649,6 +649,8 @@ void Schema::extendImplementation(String fileContents, CStringView filepath, con
 							const String nestedFilepath = String{filepathPrefix} + reader.readString();
 							extend(filesystem->readInputFileString(nestedFilepath), nestedFilepath, filesystem);
 						});
+					} else {
+						throw json::Error{"Expected a string or an array.", reader.getNextSource()};
 					}
 				} else if (key == "name") {
 					name = reader.readString();
