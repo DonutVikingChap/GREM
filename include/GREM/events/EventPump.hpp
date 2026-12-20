@@ -127,6 +127,7 @@ public:
 	 *
 	 * \sa hideCursor()
 	 * \sa setCursorStyle()
+	 * \sa isCursorVisible()
 	 */
 	GREM_API(events) void showCursor();
 
@@ -137,6 +138,7 @@ public:
 	 * \throws std::bad_alloc on allocation failure.
 	 *
 	 * \sa showCursor()
+	 * \sa isCursorVisible()
 	 */
 	GREM_API(events) void hideCursor();
 
@@ -243,6 +245,9 @@ public:
 	 * Check if the cursor is currently being shown.
 	 *
 	 * \return true if the cursor is being shown, false otherwise.
+	 *
+	 * \sa hideCursor()
+	 * \sa showCursor()
 	 */
 	[[nodiscard]] GREM_API(events) bool isCursorVisible() const noexcept;
 
