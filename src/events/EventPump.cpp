@@ -790,6 +790,10 @@ Optional<String> EventPump::getClipboardText() const {
 	return {};
 }
 
+bool EventPump::isCursorVisible() const noexcept {
+	return SDL_CursorVisible();
+}
+
 bool EventPump::isScreenSaverEnabled() const noexcept {
 	return SDL_ScreenSaverEnabled();
 }

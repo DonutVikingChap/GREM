@@ -240,6 +240,13 @@ public:
 	[[nodiscard]] GREM_API(events) Optional<String> getClipboardText() const;
 
 	/**
+	 * Check if the cursor is currently being shown.
+	 *
+	 * \return true if the cursor is being shown, false otherwise.
+	 */
+	[[nodiscard]] GREM_API(events) bool isCursorVisible() const noexcept;
+
+	/**
 	 * Check if the screen saver is currently enabled.
 	 *
 	 * \return true if the screen saver state is allowed, false otherwise.
