@@ -906,7 +906,9 @@ public:
 		if ((io.ConfigFlags & ImGuiConfigFlags_NoMouseCursorChange) == 0) {
 			const ImGuiMouseCursor imguiCursor = ImGui::GetMouseCursor();
 			if (io.MouseDrawCursor || imguiCursor == ImGuiMouseCursor_None) {
-				eventPump.hideCursor();
+				if (eventPump.isCursorVisible()) {
+					eventPump.hideCursor();
+				}
 			} else {
 				events::CursorStyle newCursorStyle = events::CursorStyle::DEFAULT;
 				switch (imguiCursor) {
@@ -928,7 +930,10 @@ public:
 					eventPump.setCursorStyle(newCursorStyle);
 					cursorStyle = newCursorStyle;
 				}
-				eventPump.showCursor();
+
+				if (!eventPump.isCursorVisible()) {
+					eventPump.showCursor();
+				}
 			}
 		}
 
